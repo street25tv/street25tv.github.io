@@ -500,8 +500,17 @@ function escalaPaso(max) {
 VISTAS.pedidos = function () {
   cargando();
   api("adm_pedidos").then(function (r) {
-    pintarTabs(Object.assign({}, pintarTabs.b, { pedidos: r.pendientes.length }));
-    var h = '<h2>Por revisar (' + r.pendientes.length + ')</h2>';
+    var pv = r.porVerificar || [];
+    pintarTabs(Object.assign({}, pintarTabs.b, { pedidos: r.pendientes.length + pv.length }));
+    // Entregados que no pasaron la revisión automática del comprobante
+    var h = pv.length ? '<h2>⚠️ Entregados sin verificar (' + pv.length + ')</h2><div class="mut" style="margin:-6px 2px 10px">El cliente ya tiene sus perfiles. Revisa en Nequi/DaviPlata que el pago llegó.</div>' + pv.map(function (o) {
+      return '<div class="card" id="v_' + esc(o.id) + '" style="border-color:rgba(245,158,11,.55)"><div class="row"><b>' + (o.tipo === "renovacion" ? "🔄 Renovación" : "🛒 Compra") + ' ' + esc(o.id) + '</b><span class="pill warn">por verificar</span><span class="sp"></span><span class="mut">' + esc(o.fecha) + '</span></div>' +
+        '<div style="margin-top:6px">👤 ' + esc(o.nombre) + ' · <a target="_blank" rel="noopener" href="' + esc(waUrl(o.contacto)) + '">' + esc(o.contacto) + '</a> · <b>' + pesos(o.total) + '</b> · ' + o.perfiles + (o.perfiles === 1 ? ' perfil' : ' perfiles') + '</div>' +
+        (o.motivo ? '<div class="mut" style="margin-top:6px;white-space:pre-line">' + esc(o.motivo) + '</div>' : '') +
+        '<div class="row" style="margin-top:10px"><button class="btn ok" onclick="pvResolver(\'' + esc(o.id) + '\',true,this)">✅ Pago confirmado</button>' +
+        '<button class="btn bad" onclick="pvResolver(\'' + esc(o.id) + '\',false,this)">🚫 No pagó — ' + (o.tipo === "renovacion" ? "quitar los 30 días" : "liberar perfiles") + '</button></div><div class="res"></div></div>';
+    }).join("") : '';
+    h += '<h2' + (pv.length ? ' style="margin-top:20px"' : '') + '>Por revisar (' + r.pendientes.length + ')</h2>';
     h += r.pendientes.length ? r.pendientes.map(function (o) {
       return '<div class="card" id="p_' + esc(o.id) + '"><div class="row"><b>' + (o.tipo === "renovacion" ? "🔄 Renovación" : "🛒 Compra") + ' ' + esc(o.id) + '</b><span class="sp"></span><span class="mut">' + esc(o.fecha) + '</span></div>' +
         '<div style="margin-top:6px">👤 ' + esc(o.nombre) + ' · <a target="_blank" rel="noopener" href="' + esc(waUrl(o.contacto)) + '">' + esc(o.contacto) + '</a></div>' +
@@ -513,12 +522,29 @@ VISTAS.pedidos = function () {
     }).join("") : '<div class="card empty">No hay pedidos pendientes 🎉</div>';
     h += '<h2 style="margin-top:20px">Últimos pedidos</h2><div class="card" style="overflow-x:auto"><table><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>' +
       (r.recientes.length ? r.recientes.map(function (o) {
-        var cls = /entregado/i.test(o.estado) ? "ok" : (/rechaz|sin stock/i.test(o.estado) ? "bad" : "warn");
+        var cls = /entregado/i.test(o.estado) ? "ok" : (/rechaz|sin stock|anulado/i.test(o.estado) ? "bad" : "warn");
         return '<tr><td>' + esc(o.id) + '<div class="mut">' + esc(o.fecha) + '</div></td><td>' + esc(o.nombre) + '<div class="mut">' + esc(o.detalle) + '</div></td><td>' + pesos(o.total) + '</td><td><span class="pill ' + cls + '">' + esc(o.estado) + '</span></td></tr>';
       }).join("") : '<tr><td colspan="4" class="empty">Sin pedidos</td></tr>') + '</table></div>';
     $("vista").innerHTML = h;
   }).catch(fallo);
 };
+function pvResolver(id, ok, btn) {
+  if (ok && !confirm("¿Confirmas que el pago del pedido " + id + " llegó a tu cuenta?")) return;
+  if (!ok && !confirm("¿El pedido " + id + " no se pagó? Se le quitará el acceso al cliente.")) return;
+  var card = $("v_" + id), bs = card.querySelectorAll("button");
+  for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
+  btn.textContent = "Procesando…";
+  api(ok ? "adm_pv_ok" : "adm_pv_no", { id: id }).then(function (r) {
+    btn.parentNode.style.display = "none";
+    card.querySelector(".res").innerHTML = '<div style="margin-top:10px"><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "Pago confirmado" : "Anulado") + '</span>' +
+      (r.hechos && r.hechos.length ? ' <span class="mut">' + esc(r.hechos.join(", ")) + '</span>' : '') + '</div>' + (r.mensaje ? msgBox(r.mensaje, "Mensaje para el cliente") : '');
+    toast(ok ? "Verificado ✓" : "Pedido anulado");
+  }).catch(function (e) {
+    for (var i = 0; i < bs.length; i++) bs[i].disabled = false;
+    btn.textContent = ok ? "✅ Pago confirmado" : "🚫 Reintentar";
+    card.querySelector(".res").innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+  });
+}
 function resolver(id, aprobar, btn) {
   if (!aprobar && !confirm("¿Rechazar el pedido " + id + "?")) return;
   if (aprobar && !confirm("¿Confirmas que el pago del pedido " + id + " llegó a tu cuenta?")) return;
