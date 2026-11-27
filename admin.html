@@ -1094,28 +1094,29 @@ function valorAplicar(ip, b) {
 VISTAS.cuentas = function () {
   cargando();
   api("adm_cuentas").then(function (r) {
-    CACHE.cms = r.cuentas; CACHE.cmSug = r.sugerencias || []; CACHE.cmFiltro = CACHE.cmFiltro || "todas";
-    var n = function (f) { return r.cuentas.filter(f).length; };
-    var res = {
-      todas: r.cuentas.length,
-      vencer: n(function (c) { return !c.caida && c.dias !== null && c.dias >= 0 && c.dias <= 5; }),
-      vencidas: n(function (c) { return !c.caida && c.dias !== null && c.dias < 0; }),
-      caidas: n(function (c) { return c.caida; }),
-      libres: r.cuentas.reduce(function (s, c) { return s + (c.caida ? 0 : c.perfiles - c.ocupados); }, 0)
-    };
+    CACHE.cms = r.cuentas; CACHE.cmSug = r.sugerencias || []; CACHE.cmFiltro = CACHE.cmFiltro || "todas"; CACHE.cmOrden = CACHE.cmOrden || "vence";
     var plats = {}; r.cuentas.forEach(function (c) { plats[c.plataforma] = 1; });
-    var chip = function (k, t) { return '<button class="chipf' + (CACHE.cmFiltro === k ? ' on' : '') + '" onclick="CACHE.cmFiltro=\'' + k + '\';filtrarCm()">' + t + '</button>'; };
     $("vista").innerHTML = '<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Cuentas madre</h2><span class="sp"></span><button class="btn" onclick="formCm()">＋ Nueva cuenta</button></div>' +
-      '<div class="fgrid">' + finKpi("Cuentas", res.todas) + finKpi("Por vencer (≤5 d)", res.vencer) + finKpi("Vencidas", res.vencidas) + finKpi("Caídas", res.caidas) + finKpi("Perfiles libres", res.libres) + '</div>' +
-      '<div id="calCm"></div>' +
-      '<button class="btn sec" style="margin-top:14px;width:100%" onclick="cmVerTodas(this)" data-n="' + res.todas + '">📋 Ver todas las cuentas (' + res.todas + ')</button><div id="cmTodas" class="oculto">' +
-      '<div class="card" style="margin-top:12px"><input class="in" id="cmQ" placeholder="Buscar por ID, correo o proveedor" autocomplete="off" oninput="filtrarCm()">' +
-      '<div class="row" style="margin-top:10px">' + chip("todas", "Todas") + chip("vencer", "⏳ Por vencer") + chip("vencidas", "⛔ Vencidas") + chip("caidas", "🚨 Caídas") +
-      '<span class="sp"></span><select class="in" id="cmP" style="width:auto" onchange="filtrarCm()"><option value="">Todas las plataformas</option>' +
-      Object.keys(plats).sort().map(function (p) { return '<option>' + esc(p) + '</option>'; }).join("") + '</select></div></div><div id="cmLista"></div></div>';
-    filtrarCm(); calCargar();
+      '<div class="card"><input class="in" id="cmQ" placeholder="🔎 Buscar por ID, correo o proveedor" autocomplete="off" oninput="filtrarCm()">' +
+      '<div class="row" id="cmChips" style="margin-top:10px;gap:6px"></div>' +
+      '<div class="row" style="margin-top:10px;gap:8px"><select class="in" id="cmP" style="width:auto;flex:1" onchange="filtrarCm()"><option value="">Todas las plataformas</option>' +
+      Object.keys(plats).sort().map(function (p) { return '<option>' + esc(p) + '</option>'; }).join("") + '</select>' +
+      '<select class="in" id="cmO" style="width:auto;flex:1" onchange="CACHE.cmOrden=this.value;filtrarCm()">' +
+      [["vence", "📅 Vencen primero"], ["libres", "🟢 Más perfiles libres"], ["clientes", "👥 Más clientes"], ["plataforma", "🔤 Plataforma"]].map(function (o) { return '<option value="' + o[0] + '"' + (CACHE.cmOrden === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join("") +
+      '</select></div></div><div id="cmLista"></div>';
+    filtrarCm();
   }).catch(fallo);
 };
+// Filtros de cuentas madre (cada filtro muestra cuántas cuentas cumple)
+var CM_FILTROS = [
+  ["todas", "Todas", function () { return true; }],
+  ["libres", "🟢 Con libres", function (c) { return !c.caida && c.perfiles - c.ocupados > 0; }],
+  ["llenas", "🔴 Llenas", function (c) { return !c.caida && c.perfiles > 0 && c.perfiles - c.ocupados <= 0; }],
+  ["vencer", "⏳ Por vencer", function (c) { return !c.caida && c.dias !== null && c.dias >= 0 && c.dias <= 5; }],
+  ["vencidas", "⛔ Vencidas", function (c) { return !c.caida && c.dias !== null && c.dias < 0; }],
+  ["caidas", "🚨 Caídas", function (c) { return c.caida; }],
+  ["sinuso", "💤 Sin clientes", function (c) { return !c.caida && c.ocupados === 0; }]
+];
 // La vista de Cuentas muestra solo las que están por vencer; la lista completa queda detrás de este botón
 function cmVerTodas(b) {
   var box = $("cmTodas"); box.classList.toggle("oculto");
@@ -1142,22 +1143,37 @@ function calCargar() {
   }).catch(function (e) { box.innerHTML = '<div class="err">Calendario: ' + esc(e.message) + '</div>'; });
 }
 function filtrarCm() {
-  var q = normTxt($("cmQ") ? $("cmQ").value.trim() : ""), pl = $("cmP") ? $("cmP").value : "", f = CACHE.cmFiltro;
-  [].forEach.call(document.querySelectorAll(".chipf"), function (b) { b.classList.toggle("on", b.getAttribute("onclick").indexOf("'" + f + "'") !== -1); });
-  var l = (CACHE.cms || []).filter(function (c) {
+  var q = normTxt($("cmQ") ? $("cmQ").value.trim() : ""), pl = $("cmP") ? $("cmP").value : "", f = CACHE.cmFiltro || "todas";
+  var base = (CACHE.cms || []).filter(function (c) {
     if (pl && c.plataforma !== pl) return false;
-    if (f === "vencer" && !(!c.caida && c.dias !== null && c.dias >= 0 && c.dias <= 5)) return false;
-    if (f === "vencidas" && !(!c.caida && c.dias !== null && c.dias < 0)) return false;
-    if (f === "caidas" && !c.caida) return false;
     return !q || normTxt(c.id + " " + c.correo + " " + (c.proveedor || "") + " " + c.plataforma).indexOf(q) !== -1;
   });
-  $("cmLista").innerHTML = '<div class="mut" style="margin:0 0 8px 4px">' + l.length + ' cuentas</div>' + (l.length ? l.map(function (c) {
-    var pct = c.perfiles ? Math.round(c.ocupados * 100 / c.perfiles) : 0;
+  $("cmChips").innerHTML = CM_FILTROS.map(function (x) {
+    var n = base.filter(x[2]).length;
+    return '<button class="chipf' + (f === x[0] ? ' on' : '') + '" onclick="CACHE.cmFiltro=\'' + x[0] + '\';filtrarCm()">' + x[1] + ' <b>' + n + '</b></button>';
+  }).join("");
+  var fn = (CM_FILTROS.filter(function (x) { return x[0] === f; })[0] || CM_FILTROS[0])[2];
+  var l = base.filter(fn), o = CACHE.cmOrden || "vence", d9 = function (c) { return c.dias === null ? 9999 : c.dias; };
+  l.sort(function (a, b) {
+    if (o === "libres") return (b.perfiles - b.ocupados) - (a.perfiles - a.ocupados) || d9(a) - d9(b);
+    if (o === "clientes") return b.ocupados - a.ocupados || d9(a) - d9(b);
+    if (o === "plataforma") return String(a.plataforma).localeCompare(String(b.plataforma)) || String(a.id).localeCompare(String(b.id));
+    return d9(a) - d9(b);
+  });
+  var libres = l.reduce(function (s, c) { return s + (c.caida ? 0 : Math.max(0, c.perfiles - c.ocupados)); }, 0);
+  var costo = l.reduce(function (s, c) { return s + dinero(c.costo); }, 0);
+  $("cmLista").innerHTML = '<div class="mut" style="margin:12px 0 8px 4px">' + l.length + (l.length === 1 ? ' cuenta' : ' cuentas') + ' · ' + libres + ' perfiles libres · ' + pesos(costo) + ' en costo</div>' + (l.length ? l.map(function (c) {
+    var pct = c.perfiles ? Math.round(c.ocupados * 100 / c.perfiles) : 0, lib = Math.max(0, c.perfiles - c.ocupados);
+    var pagar = !c.caida && c.dias !== null && c.dias <= 5;
     return '<div class="card" style="cursor:pointer" onclick="verCm(\'' + esc(c.id) + '\')"><div class="row"><b>' + esc(c.plataforma) + '</b><span class="mut">' + esc(c.id) + '</span><span class="sp"></span>' +
       (c.caida ? '<span class="pill bad">🚨 caída</span>' : diasTxt(c.dias)) + '</div>' +
-      '<div style="margin-top:6px;overflow-wrap:anywhere">📧 ' + esc(c.correo) + '</div>' +
-      '<div class="row mut" style="margin-top:4px"><span>👥 ' + c.ocupados + '/' + c.perfiles + ' vendidos</span>' + (c.vence ? '<span>· 📅 ' + esc(c.vence) + '</span>' : '') + (dinero(c.costo) ? '<span>· 💵 ' + pesos(dinero(c.costo)) + '</span>' : '') + (c.proveedor ? '<span>· 🏪 ' + esc(c.proveedor) + '</span>' : '') + '</div>' +
-      '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+      '<div class="row" style="margin-top:8px;gap:8px">' + (c.caida ? '' : lib ? '<span class="pill ok">🟢 ' + lib + (lib === 1 ? ' libre' : ' libres') + '</span>' : '<span class="pill">llena</span>') +
+      '<span class="mut">👥 ' + c.ocupados + '/' + c.perfiles + ' vendidos</span></div>' +
+      '<div style="margin-top:6px;overflow-wrap:anywhere">📧 ' + (c.correo ? esc(c.correo) : '<span class="mut">sin correo</span>') + '</div>' +
+      '<div class="row mut" style="margin-top:4px">' + (c.vence ? '<span>📅 ' + esc(c.vence) + '</span>' : '') + (dinero(c.costo) ? '<span>· 💵 ' + pesos(dinero(c.costo)) + '</span>' : '') + (c.proveedor ? '<span>· 🏪 ' + esc(c.proveedor) + '</span>' : '') + '</div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="row" style="margin-top:10px;gap:6px">' + (pagar ? '<button class="btn sm" onclick="event.stopPropagation();verCm(\'' + esc(c.id) + '\', \'renovar\')">🔁 Pagar</button>' : '') +
+      '<button class="btn sec sm" onclick="event.stopPropagation();verCm(\'' + esc(c.id) + '\')">Ver perfiles →</button></div></div>';
   }).join("") : '<div class="card empty">Sin resultados</div>');
 }
 function dinero(v) { if (typeof v === "number") return v; return Number(String(v || "").replace(/[^\d.,-]/g, "").replace(/[.,]\d{1,2}$/, "").replace(/\D/g, "")) || 0; }
