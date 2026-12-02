@@ -419,6 +419,114 @@ tr{transition:background-color .2s}@media (hover:hover){tbody tr:hover,table tr:
 .pad button{transition:transform .2s,background-color .2s,border-color .2s}@media (hover:hover){.pad button:hover{border-color:rgba(123,92,255,.6);transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#stLuz{display:none}}
 </style>
+<style id="stClaro">
+/* ===== STREET25 · TEMA CLARO (lima + morado) ===== */
+:root{--ac:#c8f135;--acT:#111;--acD:#5b3df0;--acL:#f1fccb;--mo:#7b5cff;--moL:#efebff}
+:root{--bg:#f3f3f6;--bg2:#ebebf0;--card:#fff;--line:#e4e4ea;--txt:#14141b;--mut:#6c6c7c;--rad:22px;--glow:color-mix(in srgb,var(--ac) 45%,transparent)}
+html,body{background:var(--bg);color:var(--txt)}
+body:before,body:after{opacity:.0!important}#stLuz{display:none!important}
+::selection{background:color-mix(in srgb,var(--ac) 40%,transparent);color:var(--txt)}
+header{background:rgba(255,255,255,.82)!important;border-bottom:1px solid var(--line)!important}
+.logo{color:var(--txt)}.logo span{background:none!important;-webkit-text-fill-color:var(--acD);color:var(--acD)}
+.hbtn{background:var(--txt);color:#fff;border:0;font-weight:700;padding:10px 16px}
+.hero h1 em{background:none;-webkit-text-fill-color:var(--acD);color:var(--acD)}
+h2{color:var(--txt)}
+/* Botones: píldoras con un solo color */
+.cta{background:var(--ac)!important;color:var(--acT)!important;border-radius:999px;font-weight:800;box-shadow:none}
+.cta:disabled{background:#d9d9e0!important;color:#888!important}
+.ghost{background:#fff;color:var(--txt);border:1px solid var(--line);border-radius:999px}
+.copy{background:#fff;color:var(--txt);border:1px solid var(--line)}
+/* Pestañas de arriba y filtros */
+.acTab{background:#fff;color:var(--mut);border:1px solid var(--line);border-radius:999px}
+.acTab.on{background:var(--mo)!important;color:#fff!important;border-color:transparent}
+#btnSoporte{color:#0f9d58!important}
+.chip{background:#e9e9ee;color:#4a4a58;border:0;border-radius:999px;padding:9px 16px;font-size:14px}
+.chip.on{background:var(--ac)!important;color:var(--acT)!important;box-shadow:none}
+.renbox{background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px rgba(20,20,40,.04)}
+.renbox p,.renbox .order{color:var(--mut)}
+input[type=text],input[type=tel],input[type=search],input[type=password],select,input.cod{background:#fff!important;color:var(--txt)!important;border:1px solid var(--line)!important}
+#q{border-radius:999px!important;padding-left:18px}
+input::placeholder{color:#9a9aa8}
+/* Aviso de estafas */
+.aviso{background:#fff8e8;border-color:#f6d58a}.aviso p{color:#5b4a1d;opacity:1}.aviso a{color:#b45309}.aviso b{color:#3d2f08}
+.promoban{background:#15151c;color:#fff;border:0}
+/* Tarjetas del catálogo: blancas, imagen grande arriba */
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 2px 12px rgba(20,20,40,.05);backdrop-filter:none!important}
+.card:before{display:none}
+.media{margin:-18px -18px 4px;height:170px;border-bottom:0;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c) 10%,#f6f6f8) 75%)!important}
+.media img{box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.media .mlogo{width:110px;height:110px;border-radius:28px}
+.cname{color:var(--txt)}.ctipo,.cdesc{color:var(--mut)}
+.cprice{color:var(--txt)}.cprice small{color:var(--mut)}.old{color:#9a9aa8}
+.save{color:#0f9d58}.stock.ok{color:#0f9d58}
+.comps li{color:var(--txt)}
+.off{background:#ef3b3b!important;color:#fff;font-size:12.5px;padding:5px 11px;left:14px;right:auto}
+.qty button{background:#f1f1f5;color:var(--txt);border:1px solid var(--line)}
+.qty button.add{background:var(--ac)!important;color:#111!important;border-radius:999px;font-weight:800}
+.qty button.add:disabled{background:#eeeef2!important;color:#9a9aa8!important}
+.card.promo{border-color:#f3b23a;box-shadow:0 0 0 2px rgba(243,178,58,.25)}
+/* Efecto al pasar el mouse en claro: crece, borde de acento y sombra suave */
+@media (hover:hover){
+  .card:hover,.tile:hover:not(:disabled){background-color:#fff!important;background-image:none!important;border-color:var(--mo)!important;
+    box-shadow:0 0 0 2px var(--mo),0 0 0 5px rgba(200,241,53,.55),0 20px 44px -14px rgba(123,92,255,.45)!important}
+  .card:hover:after,.tile:hover:after,.renbox:hover:after{opacity:0!important}
+  .chip:hover,.acTab:not(.on):hover{color:var(--txt);border-color:var(--ac)}
+  .btn.sec:hover,.ghost:hover,.copy:hover{background:var(--acL)!important;color:var(--acD)!important;border-color:var(--ac)!important}
+}
+/* Barra del carrito, compra en 3 pasos y ventanas */
+.cartbar{background:rgba(255,255,255,.95);border-top:1px solid var(--line)}.cartbar .info b{color:var(--txt)}
+.modal{background:rgba(20,20,30,.35)}
+.sheet{background:#fff!important;color:var(--txt);border:0}
+.x{background:#f1f1f5;color:var(--txt)}
+.line{border-bottom-color:var(--line)}
+.wzSt i{background:#e6e6ec}.wzSt.on i{background:linear-gradient(90deg,var(--ac),var(--mo))!important}.wzSt.ok i{background:#22c55e}
+.tile{background:#fff;border:2px solid var(--line);color:var(--txt)}
+.tile.sel{border-color:var(--mo);background:var(--moL)}.tile.sel .tk{background:var(--mo);border-color:var(--mo);color:#fff}
+.tile img{background:#f4f4f7}
+.wzCombo{background:var(--acL);border-color:#a8d01e;color:var(--txt)}.wzCombo .pill{background:var(--mo);color:#fff}
+.wzCombo.sug{background:#f6f6f9;border-color:var(--line)}.wzCombo.sug .pill{background:var(--txt);color:#fff}
+.wzBox,.pay,.tline,.acc{background:#f7f7fa;border:1px solid var(--line)}
+.amount{background:#15151c;color:#fff;border:0}
+.ptabs{background:#efeff3}.ptabs button.on{background:#fff;color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.drop.wzd{background:var(--acL);border-color:var(--ac);color:var(--txt)}
+.wzFoot{background:#fff}
+.wzMas,details.wzPromo summary{color:var(--acD)}
+.cta.verde{background:#16a34a!important;color:#fff!important}
+.codBox{background:var(--acL);border-color:var(--ac)}
+.terms{background:#f7f7fa;color:var(--mut)}
+.err{background:#fff0f3;color:#b4153b}
+.toast{background:#14141b;color:#fff}
+footer{color:var(--mut)}
+/* El Top 5 queda como banner oscuro (contraste, igual que el banner de oferta de la referencia) */
+#top5{--txt:#f3f3f7;--mut:#a1a1b5;--line:rgba(255,255,255,.08);--card:#1a1a24;--bg2:#12121a;color:#f3f3f7;background:#14141b!important;border:0;box-shadow:0 14px 36px -16px rgba(0,0,0,.45)}
+#top5 .chip{background:rgba(255,255,255,.08);color:#d6d6e0}#top5 .chip.on{background:var(--ac)!important;color:var(--acT)!important}
+/* Chat */
+#chBox{background:#fff;color:var(--txt)}.chM.bot{background:#f3f3f7;color:var(--txt)}.chIn{background:#fff}.chIn input{background:#f3f3f7;color:var(--txt)}
+
+.logo span{-webkit-text-fill-color:var(--mo)!important;color:var(--mo)!important}
+.hero h1 em{-webkit-text-fill-color:var(--mo);color:var(--mo)}
+.chip.on{background:var(--ac)!important;color:#111!important}
+.renbox .cta,.rensearch .cta{background:var(--mo)!important;color:#fff!important}
+
+/* ===== NAVIDAD (se activa sola del 1 de diciembre al 6 de enero) ===== */
+#nvNieve{position:fixed;inset:0;pointer-events:none;z-index:60}
+.nvLuces{position:absolute;left:0;right:0;bottom:-9px;height:16px;display:flex;justify-content:space-around;pointer-events:none;overflow:hidden}
+.nvLuces:before{content:"";position:absolute;left:0;right:0;top:2px;height:2px;background:repeating-linear-gradient(90deg,#2b5f2b 0 8px,#3d7a3d 8px 16px);border-radius:2px}
+.nvLuces i{position:relative;top:3px;width:7px;height:11px;border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:nvBrillo 1.6s ease-in-out infinite;animation-delay:var(--d)}
+.nvLuces i:before{content:"";position:absolute;top:-3px;left:1.5px;width:4px;height:3px;background:#555;border-radius:1px}
+@keyframes nvBrillo{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.7);box-shadow:0 0 2px 0 var(--c)}}
+.nvGorro{display:inline-block;position:relative}
+.nvGorro:before{content:"🎅";position:absolute;left:-13px;top:-15px;font-size:20px;transform:rotate(-22deg);animation:nvMece 3s ease-in-out infinite;transform-origin:70% 90%;pointer-events:none}
+@keyframes nvMece{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(-8deg)}}
+.nvCinta{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:10px 14px;border-radius:999px;font-weight:700;font-size:14px;
+  background:linear-gradient(90deg,#7b5cff,#5b3df0 45%,#7b5cff);background-size:200% 100%;color:#fff;animation:nvFondo 6s linear infinite;box-shadow:0 10px 24px -12px rgba(91,61,240,.7)}
+.nvCinta b{color:#c8f135}
+.nvCinta .nvArbol{display:inline-block;animation:nvSalto 1.4s ease-in-out infinite}
+.nvCinta .nvArbol:last-child{animation-delay:.7s}
+@keyframes nvFondo{to{background-position:-200% 0}}
+@keyframes nvSalto{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){#nvNieve{display:none}.nvLuces i,.nvGorro:before,.nvCinta,.nvCinta .nvArbol{animation:none}}
+</style>
 </head>
 <body>
 
@@ -1733,6 +1841,54 @@ body:has(.cartbar.show) #chBox{bottom:166px;max-height:calc(100vh - 196px)}
     if (getComputedStyle(b).position === "static") b.style.position = "relative";
     b.style.overflow = "hidden"; b.appendChild(o); setTimeout(function () { o.remove(); }, 650);
   }, { passive: true });
+})();
+</script>
+<script id="stNavidad">
+// ===== NAVIDAD: nieve, luces en la barra, gorro en el logo y cinta de saludo =====
+(function () {
+  var h = new Date(), m = h.getMonth(), d = h.getDate();
+  if (!(m === 11 || (m === 0 && d <= 6)) && location.search.indexOf("navidad") === -1) return;
+  var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Luces de colores colgando de la barra de arriba
+  var hd = document.querySelector("header");
+  if (hd) {
+    var l = document.createElement("div"), cols = ["#ff3b3b", "#c8f135", "#7b5cff", "#ffd23f", "#22c1ee"], n = Math.min(28, Math.max(10, Math.round(innerWidth / 42)));
+    l.className = "nvLuces";
+    for (var i = 0; i < n; i++) { var b = document.createElement("i"); b.style.setProperty("--c", cols[i % cols.length]); b.style.setProperty("--d", (i % 5) * 0.32 + "s"); l.appendChild(b); }
+    if (getComputedStyle(hd).position === "static") hd.style.position = "relative";
+    hd.appendChild(l);
+  }
+  // Gorro de Papá Noel en el logo
+  var lg = document.querySelector("header .logo") || document.querySelector(".logo");
+  if (lg) lg.classList.add("nvGorro");
+  // Cinta de saludo (solo en la tienda)
+  var ac = document.getElementById("accesos");
+  if (ac && ac.parentNode) {
+    var c = document.createElement("div"); c.className = "nvCinta";
+    c.innerHTML = '<span class="nvArbol">🎄</span><span>¡Feliz Navidad! Regala series y películas con <b>Street25</b></span><span class="nvArbol">🎁</span>';
+    ac.parentNode.insertBefore(c, ac);
+  }
+  if (quieto) return;
+  // Nieve suave (canvas liviano; se pausa si la pestaña no está visible)
+  var cv = document.createElement("canvas"); cv.id = "nvNieve"; document.body.appendChild(cv);
+  var cx = cv.getContext("2d"), W = 0, H = 0, copos = [], dpr = Math.min(2, window.devicePixelRatio || 1);
+  function tam() { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  tam(); addEventListener("resize", tam);
+  var total = Math.round(Math.min(70, Math.max(26, W / 22)));
+  for (var k = 0; k < total; k++) copos.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.4 + 0.9, v: Math.random() * 0.6 + 0.35, o: Math.random() * Math.PI * 2, a: Math.random() * 0.5 + 0.45 });
+  function paso() {
+    if (!document.hidden) {
+      cx.clearRect(0, 0, W, H);
+      for (var j = 0; j < copos.length; j++) {
+        var p = copos[j]; p.o += 0.012; p.y += p.v; p.x += Math.sin(p.o) * 0.45;
+        if (p.y > H + 6) { p.y = -6; p.x = Math.random() * W; }
+        cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283);
+        cx.fillStyle = "rgba(155,140,230," + p.a + ")"; cx.fill();
+      }
+    }
+    requestAnimationFrame(paso);
+  }
+  requestAnimationFrame(paso);
 })();
 </script>
 </body>
