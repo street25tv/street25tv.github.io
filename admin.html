@@ -220,6 +220,83 @@ tr{transition:background-color .2s}@media (hover:hover){tbody tr:hover,table tr:
 .pad button{transition:transform .2s,background-color .2s,border-color .2s}@media (hover:hover){.pad button:hover{border-color:rgba(123,92,255,.6);transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#stLuz{display:none}}
 </style>
+<style id="stClaro">
+/* ===== STREET25 · PANEL CLARO (lima + morado) ===== */
+:root{--ac:#c8f135;--acT:#111;--acD:#5b3df0;--acL:#f1fccb;--mo:#7b5cff;--moL:#efebff;--bg:#f3f3f6;--bg2:#f0f0f4;--card:#fff;--line:#e4e4ea;--txt:#14141b;--mut:#6c6c7c;--rad:18px;--acc2:#7b5cff;--glow:rgba(123,92,255,.35)}
+html,body{background:var(--bg);color:var(--txt)}
+body:before,body:after{opacity:0!important}#stLuz{display:none!important}
+a{color:var(--acD)}
+::selection{background:rgba(123,92,255,.25);color:var(--txt)}
+header{background:rgba(255,255,255,.85)!important;border-bottom:1px solid var(--line)!important}
+.logo{color:var(--txt)}.logo span{background:none!important;-webkit-text-fill-color:var(--acD);color:var(--acD)}
+.tag{border-color:var(--line);color:var(--mut)}
+.ibtn{background:#fff;border:1px solid var(--line);color:var(--txt)}
+nav.tabs button{color:var(--mut)}
+nav.tabs button.on{background:var(--moL)!important;box-shadow:none;color:var(--mo)}
+nav.tabs button.on svg{stroke:var(--acD)}
+nav.tabs button.on:after{background:linear-gradient(90deg,var(--ac),var(--mo))}
+@media (hover:hover){nav.tabs button:hover{background:#ececf1;color:var(--txt)}}
+.card,.kpi,.fk{background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px rgba(20,20,40,.04);backdrop-filter:none!important;background-image:none}
+.kpi .fgrid .fk{background:#f7f7fa}
+.btn{background:var(--mo);color:#fff;border-radius:999px}
+.btn.sec{background:#fff;border:1px solid var(--line);color:var(--txt)}
+.btn.ok{background:#16a34a;color:#fff}.btn.bad{background:#fff;border:1px solid #f43f5e;color:#be123c}
+.btn.wa{background:#25d366;color:#05250f}
+.pill{border-color:var(--line);color:var(--mut);background:#fff}
+.pill.ok{color:#15803d;border-color:#bbf7d0;background:#f0fdf4}.pill.warn{color:#b45309;border-color:#fde68a;background:#fffbeb}.pill.bad{color:#be123c;border-color:#fecdd3;background:#fff1f2}
+.chipf{background:#ececf1;border:0;color:#4a4a58;border-radius:999px}
+.chipf.on{background:var(--ac)!important;color:#111;box-shadow:none}
+input.in,select.in,textarea.in{background:#fff;border:1px solid var(--line);color:var(--txt);border-radius:12px}
+input.in::placeholder,textarea.in::placeholder{color:#9a9aa8}
+input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--mo)!important;box-shadow:0 0 0 4px rgba(123,92,255,.15)}
+pre.acc,.gimp,.mov select{background:#f7f7fa;border-color:var(--line);color:var(--txt)}
+td,th{border-bottom-color:var(--line)}th{color:var(--mut)}
+@media (hover:hover){tbody tr:hover,table tr:hover td{background:#fafafc}}
+.bar,.hbar{background:#ececf1}.bar i{background:linear-gradient(90deg,var(--ac),var(--mo))}
+.msg{background:#f0fdf4;border-color:#bbf7d0}
+.toast{background:#14141b;color:#fff}
+.tip{background:#14141b;color:#fff}
+.chart .ax{fill:var(--mut)}
+.pad button{background:#fff;border:1px solid var(--line);color:var(--txt)}
+.dots i{border-color:#d4d4dc}.dots i.on{background:var(--mo);border-color:var(--mo)}
+.pausa{background:#fffbeb;border-color:#fde68a}
+.vars button{background:#f7f7fa;border-color:var(--line);color:var(--mut)}
+.vend{color:#b45309}.cmp{color:#b45309}.pisow{color:#be123c}.err{color:#be123c}.neg{color:#be123c}
+.delta.up{color:#15803d}.delta.down{color:#be123c}
+.kpi.alerta b{color:#be123c}.kpi.aviso b{color:#b45309}.kpi.bien b{color:#15803d}
+.modal,.ov{background:rgba(20,20,30,.35)}
+.sheet{background:#fff!important;color:var(--txt)}
+/* Al pasar el mouse: crece y el borde se pinta del acento */
+@media (hover:hover){
+  .card:hover,.kpi:hover,.fk:hover{background-color:#fff!important;background-image:none!important;border-color:var(--mo)!important;
+    box-shadow:0 0 0 2px var(--mo),0 0 0 5px rgba(200,241,53,.55),0 18px 40px -14px rgba(123,92,255,.4)!important}
+  .card:hover:after,.kpi:hover:after,.fk:hover:after{opacity:0!important}
+  .btn.sec:hover,.ibtn:hover,.copy:hover{background:var(--acL)!important;color:var(--acD)!important;border-color:var(--ac)!important}
+  .chipf:hover{color:var(--txt)}
+  .btn:not(:disabled):hover{box-shadow:0 10px 24px -10px rgba(123,92,255,.6)}
+}
+
+.logo span{-webkit-text-fill-color:var(--mo)!important;color:var(--mo)!important}
+
+/* ===== NAVIDAD (se activa sola del 1 de diciembre al 6 de enero) ===== */
+#nvNieve{position:fixed;inset:0;pointer-events:none;z-index:60}
+.nvLuces{position:absolute;left:0;right:0;bottom:-9px;height:16px;display:flex;justify-content:space-around;pointer-events:none;overflow:hidden}
+.nvLuces:before{content:"";position:absolute;left:0;right:0;top:2px;height:2px;background:repeating-linear-gradient(90deg,#2b5f2b 0 8px,#3d7a3d 8px 16px);border-radius:2px}
+.nvLuces i{position:relative;top:3px;width:7px;height:11px;border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:nvBrillo 1.6s ease-in-out infinite;animation-delay:var(--d)}
+.nvLuces i:before{content:"";position:absolute;top:-3px;left:1.5px;width:4px;height:3px;background:#555;border-radius:1px}
+@keyframes nvBrillo{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.7);box-shadow:0 0 2px 0 var(--c)}}
+.nvGorro{display:inline-block;position:relative}
+.nvGorro:before{content:"🎅";position:absolute;left:-13px;top:-15px;font-size:20px;transform:rotate(-22deg);animation:nvMece 3s ease-in-out infinite;transform-origin:70% 90%;pointer-events:none}
+@keyframes nvMece{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(-8deg)}}
+.nvCinta{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:10px 14px;border-radius:999px;font-weight:700;font-size:14px;
+  background:linear-gradient(90deg,#7b5cff,#5b3df0 45%,#7b5cff);background-size:200% 100%;color:#fff;animation:nvFondo 6s linear infinite;box-shadow:0 10px 24px -12px rgba(91,61,240,.7)}
+.nvCinta b{color:#c8f135}
+.nvCinta .nvArbol{display:inline-block;animation:nvSalto 1.4s ease-in-out infinite}
+.nvCinta .nvArbol:last-child{animation-delay:.7s}
+@keyframes nvFondo{to{background-position:-200% 0}}
+@keyframes nvSalto{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){#nvNieve{display:none}.nvLuces i,.nvGorro:before,.nvCinta,.nvCinta .nvArbol{animation:none}}
+</style>
 </head>
 <body>
 
@@ -1976,6 +2053,54 @@ pintarPad(); pintarDots();
     if (getComputedStyle(b).position === "static") b.style.position = "relative";
     b.style.overflow = "hidden"; b.appendChild(o); setTimeout(function () { o.remove(); }, 650);
   }, { passive: true });
+})();
+</script>
+<script id="stNavidad">
+// ===== NAVIDAD: nieve, luces en la barra, gorro en el logo y cinta de saludo =====
+(function () {
+  var h = new Date(), m = h.getMonth(), d = h.getDate();
+  if (!(m === 11 || (m === 0 && d <= 6)) && location.search.indexOf("navidad") === -1) return;
+  var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Luces de colores colgando de la barra de arriba
+  var hd = document.querySelector("header");
+  if (hd) {
+    var l = document.createElement("div"), cols = ["#ff3b3b", "#c8f135", "#7b5cff", "#ffd23f", "#22c1ee"], n = Math.min(28, Math.max(10, Math.round(innerWidth / 42)));
+    l.className = "nvLuces";
+    for (var i = 0; i < n; i++) { var b = document.createElement("i"); b.style.setProperty("--c", cols[i % cols.length]); b.style.setProperty("--d", (i % 5) * 0.32 + "s"); l.appendChild(b); }
+    if (getComputedStyle(hd).position === "static") hd.style.position = "relative";
+    hd.appendChild(l);
+  }
+  // Gorro de Papá Noel en el logo
+  var lg = document.querySelector("header .logo") || document.querySelector(".logo");
+  if (lg) lg.classList.add("nvGorro");
+  // Cinta de saludo (solo en la tienda)
+  var ac = document.getElementById("accesos");
+  if (ac && ac.parentNode) {
+    var c = document.createElement("div"); c.className = "nvCinta";
+    c.innerHTML = '<span class="nvArbol">🎄</span><span>¡Feliz Navidad! Regala series y películas con <b>Street25</b></span><span class="nvArbol">🎁</span>';
+    ac.parentNode.insertBefore(c, ac);
+  }
+  if (quieto) return;
+  // Nieve suave (canvas liviano; se pausa si la pestaña no está visible)
+  var cv = document.createElement("canvas"); cv.id = "nvNieve"; document.body.appendChild(cv);
+  var cx = cv.getContext("2d"), W = 0, H = 0, copos = [], dpr = Math.min(2, window.devicePixelRatio || 1);
+  function tam() { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  tam(); addEventListener("resize", tam);
+  var total = Math.round(Math.min(70, Math.max(26, W / 22)));
+  for (var k = 0; k < total; k++) copos.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.4 + 0.9, v: Math.random() * 0.6 + 0.35, o: Math.random() * Math.PI * 2, a: Math.random() * 0.5 + 0.45 });
+  function paso() {
+    if (!document.hidden) {
+      cx.clearRect(0, 0, W, H);
+      for (var j = 0; j < copos.length; j++) {
+        var p = copos[j]; p.o += 0.012; p.y += p.v; p.x += Math.sin(p.o) * 0.45;
+        if (p.y > H + 6) { p.y = -6; p.x = Math.random() * W; }
+        cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283);
+        cx.fillStyle = "rgba(155,140,230," + p.a + ")"; cx.fill();
+      }
+    }
+    requestAnimationFrame(paso);
+  }
+  requestAnimationFrame(paso);
 })();
 </script>
 </body>
