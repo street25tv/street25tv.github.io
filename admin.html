@@ -414,6 +414,9 @@ document.addEventListener("keydown", function (e) {
 function entrar() {
   tecla.ocupado = true; $("lerr").textContent = "Verificando…";
   api("adm_login", { pin: PIN }).then(function (r) {
+    if (r.pendiente) return esperarTg(r);
+    return r;
+  }).then(function (r) {
     TOKEN = r.token; guardarSes(TOKEN); PIN = ""; pintarDots();
     $("login").classList.add("oculto"); $("app").classList.remove("oculto");
     ir("resumen");
@@ -421,6 +424,24 @@ function entrar() {
     PIN = ""; pintarDots(); $("lerr").textContent = e.message;
     var b = $("dots"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
   }).then(function () { tecla.ocupado = false; });
+}
+// Ingreso aprobado por Telegram: el PIN es correcto, falta tu ✅ en el bot
+function esperarTg(r) {
+  $("lerr").innerHTML = '📲 Aprueba el ingreso en Telegram…<br><span class="mut" id="tgCuenta"></span><br><button class="btn sec sm" style="margin-top:8px" onclick="esperarTg.cancelar=true">Cancelar</button>';
+  esperarTg.cancelar = false;
+  var fin = Date.now() + (r.segundos || 180) * 1000;
+  return new Promise(function (ok, mal) {
+    (function sondeo() {
+      if (esperarTg.cancelar) return mal(new Error("Ingreso cancelado."));
+      var quedan = Math.max(0, Math.round((fin - Date.now()) / 1000));
+      if ($("tgCuenta")) $("tgCuenta").textContent = "Tienes " + quedan + " s";
+      if (!quedan) return mal(new Error("No se aprobó a tiempo. Intenta de nuevo."));
+      api("adm_login_estado", { solicitud: r.solicitud, clave: r.clave }).then(function (x) {
+        if (x.token) return ok(x);
+        setTimeout(sondeo, 2500);
+      }).catch(mal);
+    })();
+  });
 }
 function cerrarSesion(t) {
   TOKEN = ""; guardarSes(""); $("app").classList.add("oculto"); $("login").classList.remove("oculto");
@@ -986,8 +1007,8 @@ function vender() {
 // ---------- Vencimientos ----------
 VISTAS.vencimientos = function () {
   cargando();
-  Promise.all([api("adm_vencimientos"), api("adm_comp_lista").catch(function () { return null; })]).then(function (rr) {
-    var r = rr[0], cp = rr[1]; CACHE.comp = cp;
+  Promise.all([api("adm_vencimientos"), api("adm_comp_lista").catch(function () { return null; }), api("adm_liberados").catch(function () { return null; })]).then(function (rr) {
+    var r = rr[0], cp = rr[1]; CACHE.comp = cp; CACHE.lib = rr[2];
     var cmpFila = {}; if (cp) cp.activos.forEach(function (c) { (c.items || [{ fila: c.fila, estado: "Activo" }]).forEach(function (it) { if (it.estado === "Activo") cmpFila[it.fila] = c; }); });
     var grupos = [["Vencidos (últimos 7 días)", function (c) { return c.minDias < 0; }], ["Vencen hoy", function (c) { return c.minDias === 0; }], ["Vencen en 1–3 días", function (c) { return c.minDias > 0; }]];
     var h = '<h2>Vencimientos</h2><div class="mut" style="margin:-6px 0 12px">Cada cliente trae su recordatorio listo. Toca “Enviar” y se abre WhatsApp con el mensaje.</div>';
@@ -1003,9 +1024,31 @@ VISTAS.vencimientos = function () {
             '<button class="btn sec sm" onclick="copiar(CACHE[\'' + id + '\'])">Copiar</button><button class="btn sec sm" onclick="verCliente(\'' + esc(c.contacto) + '\')">' + (c.minDias < 0 ? 'Renovar / liberar' : 'Ver / renovar') + '</button>' + (c.contacto && !c.perfiles.some(function (p) { return cmpFila[p.fila]; }) ? '<button class="btn sec sm" onclick="verCliente(\'' + esc(c.contacto) + '\', true)">🤝 Compromiso</button>' : '') + '</div>' : '<div class="mut">Sin WhatsApp</div>') + '</div>';
       }).join("");
     });
+    h += libSeccion(rr[2]);
     $("vista").innerHTML = h;
   }).catch(fallo);
 };
+
+// ♻️ Liberados recientes: devolver el cliente a su mismo perfil
+function libSeccion(r) {
+  if (!r || !r.lista || !r.lista.length) return "";
+  return '<h2 style="margin-top:18px">♻️ Liberados recientes (' + r.lista.length + ')</h2><div class="mut" style="margin:-6px 0 10px">Si alguien pagó tarde, “Recuperar” lo devuelve a su mismo perfil con su fecha de vencimiento. Después renuévalo como siempre.</div>' +
+    r.lista.map(function (x) {
+      return '<div class="card" id="lb_' + x.fila + '"><div class="row"><b>' + esc(x.cliente.split(" (")[0]) + '</b><span class="mut">' + esc(x.contacto) + '</span><span class="sp"></span><span class="pill">' + esc(x.fecha) + '</span></div>' +
+        '<div class="chips"><span class="chip">' + esc(x.plataforma) + ' · ' + esc(x.cp) + (x.venc ? ' · venció ' + esc(x.venc) : '') + '</span><span class="chip">' + esc(x.motivo) + '</span></div>' +
+        '<div class="row" style="margin-top:10px"><button class="btn sm" onclick="libRecuperar(' + x.fila + ',this)">♻️ Recuperar</button></div><div class="res"></div></div>';
+    }).join("");
+}
+function libRecuperar(fila, b) {
+  var x = (CACHE.lib && CACHE.lib.lista || []).filter(function (y) { return y.fila === fila; })[0] || {};
+  if (!confirm("¿Devolver a " + (x.cliente || "este cliente") + " a su perfil " + (x.cp || "") + "?")) return;
+  b.disabled = true; b.textContent = "Recuperando…";
+  api("adm_recuperar", { fila: fila }).then(function (r) {
+    b.classList.add("oculto");
+    $("lb_" + fila).querySelector(".res").innerHTML = '<div style="margin-top:8px"><span class="pill ok">Recuperado en ' + esc(r.perfil) + '</span></div>';
+    toast("Cliente recuperado ✓");
+  }).catch(function (e) { b.disabled = false; b.textContent = "♻️ Recuperar"; toast(e.message); });
+}
 
 function compSeccion(cp) {
   if (!cp.activos.length && !cp.incumplidos.length && !cp.cumplidos.length) return "";
@@ -1995,7 +2038,7 @@ VISTAS.ajustes = function () {
     '<label class="f">PIN nuevo (4 a 8 números)</label><input class="in" type="password" id="pN" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
     '<label class="f">Repite el PIN nuevo</label><input class="in" type="password" id="pN2" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
     '<div class="err" id="pErr"></div><button class="btn" style="margin-top:12px" onclick="cambiarPin(this)">Guardar PIN</button></div>' +
-    '<div class="card"><b>Seguridad</b><div class="mut" style="margin-top:6px">• La sesión dura 6 horas y se renueva mientras uses el panel.<br>• Con 5 PIN errados el panel se bloquea 15 minutos y te llega aviso a Telegram.<br>• Cada ingreso se avisa en Telegram.<br>• Usa “Salir” si entras desde un celular o computador que no es tuyo.</div></div>';
+    '<div class="card"><b>Seguridad</b><div class="mut" style="margin-top:6px">• La sesión dura 6 horas y se renueva mientras uses el panel.<br>• Con 5 PIN errados el panel se bloquea 15 minutos y te llega aviso a Telegram.<br>• Cada ingreso necesita tu aprobación en Telegram (✅ Aprobar / ❌ Rechazar).<br>• Usa “Salir” si entras desde un celular o computador que no es tuyo.</div></div>';
 };
 function cambiarPin(b) {
   var a = $("pA").value.replace(/\D/g, ""), n = $("pN").value.replace(/\D/g, ""), n2 = $("pN2").value.replace(/\D/g, "");
