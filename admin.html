@@ -1612,6 +1612,7 @@ function garForm(fila) {
     var grp = function (t, l) { return l.length ? '<optgroup label="' + esc(t) + '">' + l.map(opt).join("") + '</optgroup>' : ''; };
     box.innerHTML = '<div class="card acc-form" style="margin-top:10px"><div class="row"><b>🛡 Garantía · ' + esc(o.cliente) + '</b><span class="sp"></span><button class="btn sec sm" onclick="this.closest(\'.acc-form\').remove()">Cerrar</button></div>' +
       '<div class="mut" style="margin-top:4px">' + esc(o.plataforma) + ' · ' + esc(o.cuenta) + ' perfil ' + esc(o.perfil) + ' · vence ' + esc(o.vence) + ' · paga ' + pesos(o.vendido) + '</div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn sec sm" id="gMailBtn" onclick="garCorreos(' + fila + ')">📧 Ver correos de la cuenta</button></div><div id="gMail"></div>' +
       '<label class="f">Motivo</label><select class="in" id="gMot">' + GAR_MOTIVOS.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join("") + '</select>' +
       '<label class="f">Solución</label><select class="in" id="gDst" onchange="garImpacto()"><option value="">Resolver en el mismo perfil (sin mover)</option>' +
       grp("Misma cuenta", misma) + grp("Otras cuentas con clientes", otras) + grp("Cuentas sin clientes (empiezan a consumirse)", nuevas) + '</select>' +
@@ -1624,6 +1625,24 @@ function garForm(fila) {
       '<div class="err" id="gErr"></div><button class="btn" id="gBtn" style="margin-top:12px" onclick="garAplicar(' + fila + ')">Aplicar garantía</button><div id="gRes"></div></div>';
     garImpacto();
   }).catch(function (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+}
+// Correos recientes de la cuenta madre (los que llegan reenviados al Gmail del sistema)
+function garCorreos(fila, dias) {
+  var b = $("gMailBtn"), box = $("gMail"); if (!box) return;
+  if (b) { b.disabled = true; b.textContent = "Buscando correos…"; }
+  api("adm_correos_cuenta", { fila: fila, dias: dias || 3 }).then(function (r) {
+    if (b) { b.disabled = false; b.textContent = "⟳ Actualizar correos"; }
+    var h = '<div class="card" style="margin-top:8px"><div class="row"><b>📧 ' + esc(r.correo) + '</b><span class="mut">· últimos ' + r.dias + ' días</span><span class="sp"></span>' +
+      (r.dias < 15 ? '<button class="btn sec sm" onclick="garCorreos(' + fila + ',15)">Ver 15 días</button>' : '') + '</div>';
+    if (!r.lista.length) h += '<div class="mut" style="margin-top:8px">No hay correos de esta cuenta en ese tiempo. Revisa que el Gmail de la cuenta madre tenga el reenvío a elrio.servidor@gmail.com.</div>';
+    h += r.lista.map(function (c) {
+      return '<details style="margin-top:8px;border-top:1px solid var(--line,#ddd);padding-top:8px"><summary style="cursor:pointer"><b>' + esc(c.asunto || "(sin asunto)") + '</b>' +
+        (c.hogar ? ' <span class="pill bad">🏠 actualizar hogar</span>' : '') + (c.codigo ? ' <span class="pill ok">código ' + esc(c.codigo) + '</span>' : '') +
+        '<div class="mut">' + esc(c.de) + ' · ' + esc(c.fecha) + '</div></summary>' +
+        '<pre style="white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto;margin-top:6px">' + esc(c.cuerpo) + '</pre></details>';
+    }).join("") + '</div>';
+    box.innerHTML = h;
+  }).catch(function (e) { if (b) { b.disabled = false; b.textContent = "📧 Ver correos de la cuenta"; } box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
 }
 function garImpacto() {
   var r = CACHE.gar; if (!r || !$("gDst")) return;
