@@ -747,13 +747,32 @@ function resolver(id, aprobar, btn) {
 
 // ---------- Clientes ----------
 VISTAS.clientes = function () {
-  $("vista").innerHTML = '<h2>Clientes</h2><div class="card"><input class="in" id="cq" placeholder="Buscar por nombre o WhatsApp" autocomplete="off" oninput="filtrarClientes()"></div><div id="clista"><div class="load">Cargando…</div></div>';
+  $("vista").innerHTML = '<h2>Clientes</h2><div class="card"><input class="in" id="cq" placeholder="Buscar por nombre o WhatsApp" autocomplete="off" oninput="filtrarClientes()">' +
+    '<div class="mut fs" style="margin-top:10px">Ordenar por</div><div id="cOrd" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div><div id="clista"><div class="load">Cargando…</div></div>';
+  pintarOrdenCli();
   api("adm_clientes", { q: "" }).then(function (r) { CACHE.clientes = r.clientes; filtrarClientes(); }).catch(function (e) { $("clista").innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
 };
 function normTxt(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+// Orden de la lista de clientes (se recuerda en este navegador)
+var CLI_ORDEN = [["vence", "⏳ Vence primero"], ["vence_d", "📅 Vence último"], ["az", "🔤 A–Z"], ["za", "🔤 Z–A"], ["perfiles", "📺 Más perfiles"]];
+function ordenCli() { if (!CACHE.cliOrden) { try { CACHE.cliOrden = localStorage.getItem("st25_cli_orden") || "vence"; } catch (e) { CACHE.cliOrden = "vence"; } } return CACHE.cliOrden; }
+function pintarOrdenCli() {
+  if (!$("cOrd")) return;
+  var o = ordenCli();
+  $("cOrd").innerHTML = CLI_ORDEN.map(function (x) { return '<button class="chipf' + (o === x[0] ? ' on' : '') + '" onclick="setOrdenCli(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("");
+}
+function setOrdenCli(k) { CACHE.cliOrden = k; try { localStorage.setItem("st25_cli_orden", k); } catch (e) {} pintarOrdenCli(); filtrarClientes(); }
 function filtrarClientes() {
   var q = normTxt($("cq") ? $("cq").value.trim() : ""), qd = q.replace(/\D/g, "");
   var l = (CACHE.clientes || []).filter(function (c) { return !q || normTxt(c.nombre).indexOf(q) !== -1 || (qd.length >= 3 && c.contacto.indexOf(qd) !== -1); });
+  var o = ordenCli(), dd = function (c) { return (c.minDias === null || c.minDias === undefined) ? 99999 : c.minDias; }, nm = function (a, b) { return normTxt(a.nombre).localeCompare(normTxt(b.nombre)); };
+  l = l.slice().sort(function (a, b) {
+    if (o === "vence") return dd(a) - dd(b) || nm(a, b);
+    if (o === "vence_d") return dd(b) - dd(a) || nm(a, b);
+    if (o === "za") return nm(b, a);
+    if (o === "perfiles") return (b.perfiles || 0) - (a.perfiles || 0) || nm(a, b);
+    return nm(a, b);
+  });
   $("clista").innerHTML = '<div class="mut" style="margin:0 0 8px 4px">' + l.length + ' clientes</div>' + (l.length ? l.map(function (c) {
     return '<div class="card" style="cursor:pointer" onclick="verCliente(\'' + esc(c.contacto) + '\')"><div class="row"><b>' + esc(c.nombre) + '</b><span class="sp"></span>' + diasTxt(c.minDias) + '</div>' +
       '<div class="mut" style="margin-top:4px">' + esc(c.contacto || "sin WhatsApp") + ' · ' + c.perfiles + (c.perfiles === 1 ? ' perfil' : ' perfiles') + ' · ' + esc(c.plataformas.join(", ")) + '</div></div>';
