@@ -976,6 +976,11 @@ function aplicarParams() {
       if (p.k) document.getElementById("cqCod").value = limpio(p.k);
       irA("consultar");
       if (p.k) consultarCuenta(); else document.getElementById("cqCod").focus();
+    } else if (p.p) { // enlace de venta del asistente de WhatsApp: ?p=id1,id2&w=WhatsApp&n=Nombre
+      String(p.p).split(",").forEach(function (id) { var it = item(id); if (it && it.disponibles > 0) carrito[id] = (carrito[id] || 0) + 1; });
+      if (p.n) document.getElementById("nombre").value = String(p.n).slice(0, 60);
+      if (p.w) document.getElementById("wa").value = limpio(p.w).slice(-10);
+      if (Object.keys(carrito).length) abrirCarrito(p.n && p.w ? 2 : 1);
     } else if (p.r) {
       document.getElementById("renWa").value = limpio(p.r);
       irA("renovar");
