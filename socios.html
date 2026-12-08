@@ -28,7 +28,7 @@ h2{font-size:18px;margin:18px 0 10px}
 .saldo b.big{display:block;font-size:32px;line-height:1.15;margin:2px 0 6px}
 .cuota{font-size:13px;margin-top:6px}.cuota.bad{color:var(--warn)}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 4px}
+nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px}
 nav.tabs button{background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:12px;padding:9px 4px;cursor:pointer;font-size:13px}
 nav.tabs button.on{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 14px;margin-bottom:8px}
@@ -167,7 +167,7 @@ function salir() { if (TOKEN) api("rev_salir").catch(function () {}); cerrarSesi
 function cargar(silencioso) {
   if (!silencioso && !D) $("vista").innerHTML = '<div class="load">Cargando…</div>';
   return api("rev_inicio").then(function (r) {
-    D = r; pintarSaldo(); pintarTabs(); VISTAS[VISTA]();
+    D = r; pintarSaldo(); pintarTabs(); VISTAS[VISTA](); cargarInfo();
     var pend = r.recargas.some(function (x) { return x.estado === "Pendiente"; });
     if (pend && !SONDEO) SONDEO = setInterval(function () { cargar(true); }, 20000);
     if (!pend && SONDEO) { clearInterval(SONDEO); SONDEO = null; }
@@ -180,7 +180,7 @@ function pintarSaldo() {
     '<div class="cuota' + (D.cuota.al_dia ? "" : " bad") + '">' + (D.cuota.al_dia ? "✅ " : "⚠️ ") + esc(D.cuota.texto) + '</div>' +
     (pend ? '<div class="cuota">⏳ Recarga de ' + pesos(pend.monto) + ' en revisión. Se carga sola cuando la aprobemos.</div>' : '');
 }
-var TABS = [["comprar", "🛒 Comprar"], ["clientes", "👥 Clientes"], ["recargar", "💳 Recargar"], ["movs", "📄 Saldo"]];
+var TABS = [["comprar", "🛒 Comprar"], ["clientes", "👥 Clientes"], ["vencen", "⏰ Vencen"], ["ganancias", "💰 Ganancias"], ["recargar", "💳 Recargar"], ["movs", "📄 Saldo"]];
 function pintarTabs() { $("tabs").innerHTML = TABS.map(function (t) { return '<button class="' + (t[0] === VISTA ? "on" : "") + '" onclick="ir(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join(""); }
 function ir(v) { VISTA = v; pintarTabs(); VISTAS[v](); pintarBarra(); }
 var VISTAS = {};
@@ -226,6 +226,8 @@ function abrirCompra() {
     '<div class="mut">Saldo ' + pesos(D.saldo) + ' → queda ' + (c.t > D.saldo ? '<span class="neg">' + pesos(D.saldo - c.t) + '</span>' : pesos(D.saldo - c.t)) + ' · si vendes al precio público ganas ' + pesos(c.g) + '</div>' +
     '<label class="f" for="cCli">Nombre de tu cliente</label><input class="in" id="cCli" maxlength="40" placeholder="Ej: Ana Gómez" autocomplete="off">' +
     '<div class="mut" style="margin-top:6px">Así lo ves en «Clientes» para renovarle. Nosotros no le escribimos a tu cliente.</div>' +
+'<label class="f" for="cTel">WhatsApp de tu cliente (opcional)</label><input class="in" id="cTel" type="tel" inputmode="numeric" maxlength="13" placeholder="Para enviarle accesos y recordatorios" autocomplete="off">' +
+'<label class="f" for="cVal">¿A cuánto le vendes al mes? (opcional)</label><input class="in" id="cVal" inputmode="numeric" placeholder="Ej: ' + pesos(c.t + c.g) + '" autocomplete="off">' +
     (!D.cuota.al_dia ? '<div class="err">' + esc(D.cuota.texto) + '</div>' : '') +
     '<div class="err" id="cErr"></div>' +
     (c.t > D.saldo || !D.cuota.al_dia ? '<button class="btn full" style="margin-top:14px" onclick="cerrar(\'mCompra\');ir(\'recargar\')">Recargar saldo</button>' :
@@ -234,18 +236,18 @@ function abrirCompra() {
   setTimeout(function () { var e = $("cCli"); if (e) e.focus(); }, 100);
 }
 function comprar() {
-  var cli = $("cCli").value.trim();
+  var cli = $("cCli").value.trim(), cTel = ($("cTel") ? $("cTel").value : "").replace(/\D/g, ""), cVal = ($("cVal") ? $("cVal").value : "").replace(/\D/g, "");
   if (cli.length < 2) return $("cErr").textContent = "Escribe el nombre de tu cliente.";
   var b = $("cBtn"); b.disabled = true; b.textContent = "Comprando…"; $("cErr").textContent = "";
   var items = Object.keys(CARRO).map(function (id) { return { id: id, cant: CARRO[id] }; });
   api("rev_comprar", { cliente: cli, items: items }).then(function (r) {
     CARRO = {}; D.saldo = r.saldo; pintarSaldo(); pintarBarra();
     var msj = "¡Hola " + r.cliente.split(" ")[0] + "! 🎉 Estos son tus datos de acceso:\n\n" + r.accesos + "\n\nPor favor usa solo tu perfil. ¡A disfrutar! 🍿";
-    CACHE_MSJ = msj;
+    CACHE_MSJ = msj; if (cTel || cVal) guardarCli(r.cliente, cTel, cVal).catch(function () {});
     $("mCompraB").innerHTML = '<div class="row"><b style="font-size:18px">✅ Compra lista</b><span class="sp"></span><button class="ibtn" onclick="cerrar(\'mCompra\');cargar(true)">✕</button></div>' +
       '<div class="mut">' + r.entregados + (r.entregados === 1 ? " perfil entregado" : " perfiles entregados") + ' · ' + pesos(r.total) + ' del saldo · te queda ' + pesos(r.saldo) + '</div>' +
       (r.devuelto ? '<div class="err">Sin cupo para: ' + esc(r.fallos.join(", ")) + '. Te devolvimos ' + pesos(r.devuelto) + ' al saldo.</div>' : '') +
-      (r.accesos ? '<pre class="acc">' + esc(msj) + '</pre><div class="row"><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msj) + '">📲 Enviar por WhatsApp</a><button class="btn sec sm" onclick="copiar(CACHE_MSJ)">Copiar</button></div>' : '') +
+      (r.accesos ? '<pre class="acc">' + esc(msj) + '</pre><div class="row"><a class="btn wa sm" target="_blank" rel="noopener" href="' + waLink(cTel, msj) + '">📲 Enviar por WhatsApp</a><button class="btn sec sm" onclick="copiar(CACHE_MSJ)">Copiar</button></div>' : '') +
       '<button class="btn sec full" style="margin-top:14px" onclick="cerrar(\'mCompra\');cargar(true)">Listo</button>';
   }).catch(function (e) { b.disabled = false; b.textContent = "Comprar y recibir accesos"; $("cErr").textContent = e.message; });
 }
@@ -265,12 +267,12 @@ VISTAS.clientes = function () {
   var h = '<div class="tools"><input class="in" type="search" id="qc" placeholder="🔎 Buscar cliente…" oninput="filtrarCli(this.value)"></div>' +
     '<div class="mut" style="margin:0 0 8px 2px">' + orden.length + ' clientes · ' + cl.length + ' perfiles. Marca los que quieres renovar (30 días, se paga con tu saldo).</div><div id="clis">' +
     (orden.length ? orden.map(function (n) {
-      return '<div class="card" data-n="' + esc(norm(n)) + '"><b>' + esc(n) + '</b>' + grupos[n].map(function (x) {
+      return '<div class="card" data-n="' + esc(norm(n)) + '">' + cliCab(n) + grupos[n].map(function (x) {
         var id = "a" + x.fila;
         CACHE_ACC[id] = x.acceso;
         return '<div class="cli"><label class="chk"><input type="checkbox" data-f="' + x.fila + '"' + (SEL[x.fila] ? " checked" : "") + ' onchange="selCli(' + x.fila + ',this.checked)"><span style="flex:1">' +
           esc(x.plataforma) + ' · perfil ' + esc(x.perfil) + '<br><span class="mut">vence ' + esc(x.vence || "—") + ' · renovar ' + pesos(x.precio) + '</span></span>' + diasPill(x.dias) + '</label>' +
-          '<div class="row" style="margin-top:6px"><button class="btn sec sm" onclick="copiar(CACHE_ACC[\'' + id + '\'])">Copiar datos</button><a class="btn sec sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(x.acceso) + '">📲 Enviar</a></div></div>';
+          '<div class="row" style="margin-top:6px"><button class="btn sec sm" onclick="copiar(CACHE_ACC[\'' + id + '\'])">Copiar datos</button><a class="btn sec sm" target="_blank" rel="noopener" href="' + waLink(infoCli(x.cliente).t, x.acceso) + '">📲 Enviar</a></div></div>';
       }).join("") + '</div>';
     }).join("") : '<div class="empty">Aún no tienes clientes. Compra tu primer perfil en 🛒 Comprar.</div>') + '</div>' +
     '<div id="renBox"></div>';
@@ -294,6 +296,69 @@ function renovarSel() {
     setTimeout(function () { cargar(true); }, 1500);
   }).catch(function (e) { b.disabled = false; b.textContent = "Renovar 30 días"; $("rErr").textContent = e.message; });
 }
+
+// ---------- Datos de tus clientes (WhatsApp y a cuánto les vendes) ----------
+var CLI_INFO = null, CLI_N = [];
+function cliIdx(n) { var k = CLI_N.indexOf(n); if (k < 0) { CLI_N.push(n); k = CLI_N.length - 1; } return k; }
+function infoCli(n) { return (CLI_INFO || {})[String(n || "").trim().toLowerCase()] || {}; }
+function waLink(tel, msj) { tel = String(tel || "").replace(/\D/g, ""); if (tel.length === 12 && tel.indexOf("57") === 0) tel = tel.slice(2); return "https://wa.me/" + (tel.length === 10 ? "57" + tel : "") + "?text=" + encodeURIComponent(msj || ""); }
+function cargarInfo() { api("rev_cli_info").then(function (r) { var antes = JSON.stringify(CLI_INFO); CLI_INFO = r.info || {}; if (antes !== JSON.stringify(CLI_INFO) && /^(clientes|vencen|ganancias)$/.test(VISTA)) VISTAS[VISTA](); }).catch(function () {}); }
+function guardarCli(n, tel, val) { return api("rev_cli_guardar", { cliente: n, tel: tel, valor: val }).then(function (r) { CLI_INFO = r.info || CLI_INFO; return r; }); }
+function cliCab(n) {
+  var i = infoCli(n), k = cliIdx(n);
+  return '<div class="row"><b>' + esc(n) + '</b><span class="mut">' + (i.t ? "📱 " + esc(i.t) : "sin WhatsApp") + (i.v ? " · le cobras " + pesos(i.v) : "") + '</span><span class="sp"></span><button class="btn sec sm" onclick="editCli(' + k + ')">✏️ Editar</button></div><div id="e' + k + '"></div>';
+}
+function editCli(k) {
+  var n = CLI_N[k], i = infoCli(n), box = $("e" + k); if (!box) return;
+  box.innerHTML = '<div class="row" style="margin-top:8px"><input class="in" id="eT' + k + '" type="tel" inputmode="numeric" maxlength="13" placeholder="WhatsApp de ' + esc(n.split(" ")[0]) + '" value="' + esc(i.t || "") + '" style="flex:1;min-width:130px">' +
+    '<input class="in" id="eV' + k + '" inputmode="numeric" placeholder="Le cobras al mes" value="' + (i.v || "") + '" style="flex:1;min-width:130px"><button class="btn sm" onclick="guardarEdit(' + k + ',this)">Guardar</button></div><div class="err" id="eE' + k + '"></div>';
+}
+function guardarEdit(k, b) { b.disabled = true; guardarCli(CLI_N[k], $("eT" + k).value, $("eV" + k).value).then(function () { toast("Guardado ✓"); VISTAS[VISTA](); }).catch(function (e) { b.disabled = false; $("eE" + k).textContent = e.message; }); }
+function gruposCli() { var g = {}, o = []; (D.clientes || []).forEach(function (x) { if (!g[x.cliente]) { g[x.cliente] = []; o.push(x.cliente); } g[x.cliente].push(x); }); return { g: g, o: o }; }
+function activos(ps) { return ps.filter(function (x) { return x.dias === null || x.dias === undefined || x.dias >= -2; }); }
+
+// ---------- Vencen: recordatorios a tu nombre ----------
+VISTAS.vencen = function () {
+  var G = gruposCli();
+  var l = G.o.map(function (n) { var ps = G.g[n], min = ps.reduce(function (m, x) { return x.dias !== null && x.dias !== undefined && (m === null || x.dias < m) ? x.dias : m; }, null); return { n: n, ps: ps, d: min }; })
+    .filter(function (c) { return c.d !== null && c.d <= 5; }).sort(function (a, b) { return a.d - b.d; });
+  var h = '<div class="mut" style="margin:0 0 8px 2px">Tus clientes que vencen en los próximos 5 días o ya vencieron. Cada uno tiene su recordatorio listo, a tu nombre.</div>';
+  h += l.length ? l.map(function (c) {
+    var i = infoCli(c.n), k = cliIdx(c.n), venc = c.ps.filter(function (x) { return x.dias === c.d; }), plats = venc.map(function (x) { return x.plataforma; }).join(", "), f = venc[0].vence || "";
+    var cuando = c.d < 0 ? "venció el " + f : c.d === 0 ? "vence hoy (" + f + ")" : c.d === 1 ? "vence mañana (" + f + ")" : "vence en " + c.d + " días (" + f + ")";
+    var msj = "Hola " + c.n.split(" ")[0] + " 👋 Te recuerdo que tu servicio de " + plats + " " + cuando + "." + (i.v ? " El valor para renovar es " + pesos(i.v) + "." : "") + " ¿Te lo renuevo? 🍿";
+    CACHE_ACC["v" + k] = msj;
+    var costo = c.ps.reduce(function (a, x) { return a + x.precio; }, 0);
+    return '<div class="card"><div class="row"><b>' + esc(c.n) + '</b><span class="sp"></span>' + diasPill(c.d) + '</div><div class="mut" style="margin-top:4px">' + esc(c.ps.map(function (x) { return x.plataforma + " · vence " + (x.vence || "—"); }).join(" | ")) + '</div>' +
+      '<pre class="acc">' + esc(msj) + '</pre><div class="row"><a class="btn wa sm" target="_blank" rel="noopener" href="' + waLink(i.t, msj) + '">📲 Enviar recordatorio</a><button class="btn sec sm" onclick="copiar(CACHE_ACC[\'v' + k + '\'])">Copiar</button>' +
+      '<button class="btn sm" onclick="renovarCli(' + k + ',this)">🔄 Renovar · ' + pesos(costo) + '</button></div>' +
+      (i.t ? '' : '<div class="mut" style="margin-top:6px">💡 Guarda su WhatsApp con ✏️ en 👥 Clientes para que el botón le escriba directo.</div>') + '<div class="err" id="vr' + k + '"></div></div>';
+  }).join("") : '<div class="empty">🎉 Ninguno de tus clientes vence en los próximos 5 días.</div>';
+  $("vista").innerHTML = h;
+};
+function renovarCli(k, b) {
+  var n = CLI_N[k], ps = (D.clientes || []).filter(function (x) { return x.cliente === n; });
+  var filas = ps.map(function (x) { return x.fila; }), t = ps.reduce(function (a, x) { return a + x.precio; }, 0);
+  if (t > D.saldo || !D.cuota.al_dia) { toast(!D.cuota.al_dia ? D.cuota.texto : "Saldo insuficiente"); return ir("recargar"); }
+  if (!confirm("¿Renovar 30 días " + (filas.length === 1 ? "el perfil" : "los " + filas.length + " perfiles") + " de " + n + " por " + pesos(t) + " de tu saldo?")) return;
+  b.disabled = true; b.textContent = "Renovando…";
+  api("rev_renovar", { filas: filas }).then(function (r) { toast("Renovado ✓"); D.saldo = r.saldo; pintarSaldo(); cargar(true); })
+    .catch(function (e) { b.disabled = false; b.textContent = "🔄 Renovar"; $("vr" + k).textContent = e.message; });
+}
+
+// ---------- Ganancias ----------
+VISTAS.ganancias = function () {
+  var G = gruposCli(), cobras = 0, cuesta = 0, sin = 0;
+  var filas = G.o.map(function (n) {
+    var ps = activos(G.g[n]); if (!ps.length) return "";
+    var costo = ps.reduce(function (a, x) { return a + x.precio; }, 0), v = infoCli(n).v || 0;
+    if (v) { cobras += v; cuesta += costo; } else sin++;
+    return '<tr><td><b>' + esc(n) + '</b><div class="mut">' + esc(ps.map(function (x) { return x.plataforma; }).join(", ")) + '</div></td><td class="m">' + pesos(costo) + '</td><td class="m">' + (v ? pesos(v) : '<button class="copy" onclick="ir(\'clientes\')">poner</button>') + '</td><td class="m ' + (v ? (v - costo >= 0 ? "pos" : "neg") : "") + '">' + (v ? pesos(v - costo) : "—") + '</td></tr>';
+  }).join("");
+  $("vista").innerHTML = '<div class="saldo" style="margin-top:4px"><small>Tu ganancia mensual estimada</small><b class="big">' + pesos(cobras - cuesta) + '</b><div class="mut">Cobras ' + pesos(cobras) + ' al mes · te cuesta ' + pesos(cuesta) + (sin ? ' · ' + sin + (sin === 1 ? " cliente sin precio" : " clientes sin precio") : '') + '</div></div>' +
+    '<div class="card" style="overflow-x:auto;margin-top:10px">' + (filas ? '<table><tr><th>Cliente</th><th style="text-align:right">Te cuesta</th><th style="text-align:right">Le cobras</th><th style="text-align:right">Ganas</th></tr>' + filas + '</table>' : '<div class="empty">Aún no tienes clientes activos.</div>') + '</div>' +
+    '<div class="mut">Pon a cuánto le vendes a cada cliente con ✏️ en 👥 Clientes. «Te cuesta» es lo que pagas por renovar sus perfiles cada mes.</div>';
+};
 
 // ---------- Recargar ----------
 VISTAS.recargar = function () {
