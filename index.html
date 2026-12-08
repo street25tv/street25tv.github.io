@@ -970,6 +970,7 @@ function leerParams(cb) {
 function aplicarParams() {
   leerParams(function (p) {
     if (p.ref) refGuardar(p.ref); else refMostrar(refActual());
+    if (p.cod) { try { document.getElementById("pcode").value = String(p.cod).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20); document.getElementById("pcodeBox").open = true; aplicarCodigo(); } catch (e) {} } // código de promo desde el enlace (?cod=VUELVE10)
     var limpio = function (v) { return String(v || "").replace(/\D/g, ""); };
     if (p.c) {
       document.getElementById("cqWa").value = limpio(p.c);
