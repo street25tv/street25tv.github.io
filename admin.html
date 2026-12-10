@@ -492,12 +492,41 @@ VISTAS.ciclos = function () {
         (puedeExt ? '<button class="btn sm' + (c.accion === "extender" ? '' : ' sec') + '" onclick="cicloExt(\'' + esc(c.id) + '\')">Ya la extendí (+10 d)</button>' : '') +
         (c.accion === "sin_cierre" ? '<button class="btn sm" onclick="cicloCierre(\'' + esc(c.id) + '\')">Fijar cierre (+30 d)</button>' : '') +
         '</div></div><details style="margin-top:6px"><summary><small>Clientes (' + c.clientes.length + ')</small></summary>' +
-        c.clientes.map(function (x) { return '<div><small>' + (x.fuera ? '⚠️ ' : '') + esc(x.perfil) + ' · ' + esc(x.nombre) + ' · vence ' + esc(x.vence) + '</small></div>'; }).join("") + '</details></div>';
+        c.clientes.map(function (x) { return '<div><small>' + (x.fuera ? '⚠️ ' : '') + esc(x.perfil) + ' · ' + esc(x.nombre) + ' · vence ' + esc(x.vence) + '</small> <a href="#" onclick="abrirTransferir(' + x.fila + ');return false"><small>🔀 transferir</small></a></div>'; }).join("") + '</details></div>';
     });
     h += '<div class="card"><small>Regla: cada cuenta vive 30 días (3 bloques de 10). Ventas y renovaciones van a la cuenta con mayor vigencia y el cliente vence el día del cierre. Al crear una cuenta Netflix nueva, fija aquí su cierre.</small></div>';
     $("vista").innerHTML = h;
   }).catch(fallo);
 };
+// ---------- Transferir perfil (con detalle del destino) ----------
+function abrirTransferir(fila) {
+  cargando("Buscando perfiles libres…");
+  api("adm_trans_opciones", { fila: fila }).then(function (r) {
+    var o = r.origen; CACHE.trans = r;
+    var h = '<div class="row" style="margin-bottom:10px"><button class="btn sec sm" onclick="' + (o.contacto ? 'verCliente(\'' + esc(o.contacto) + '\')' : 'recargar()') + '">← Volver</button></div>' +
+      '<div class="card"><h2 style="margin:0 0 6px">🔀 Transferir perfil</h2>' +
+      '<div><b>' + esc(o.cliente) + '</b> · ' + esc(o.contacto) + '</div>' +
+      '<div class="mut fs" style="margin-top:6px">Ahora: <b>' + esc(o.cuenta) + '</b> · ' + esc(o.plataforma) + ' ' + esc(o.tipo) + ' · perfil ' + esc(o.perfil) + (o.pin ? ' · PIN ' + esc(o.pin) : '') + '<br>📧 ' + esc(o.correo || '—') + '<br>📅 Vence ' + esc(o.vence || '—') + ' · cuenta vigente hasta ' + esc(o.hasta || '—') + ' · valor ' + pesos(o.valor) + (o.combo ? ' · combo ' + esc(o.combo) : '') + '</div>' +
+      '<div class="mut fs" style="margin-top:6px">Al transferir se conservan fecha de inicio, vencimiento, valor y combo. Solo cambian cuenta, correo, perfil y PIN.</div></div>';
+    if (!r.destinos.length) h += '<div class="card empty">No hay perfiles libres de ' + esc(o.plataforma) + '. Crea o libera una cuenta primero.</div>';
+    r.destinos.forEach(function (d, i) {
+      h += '<div class="card" style="' + (d.recomendado ? 'border:2px solid #22c55e' : '') + '"><div class="row" style="flex-wrap:wrap;gap:8px"><div><b>' + esc(d.cuenta) + '</b> · ' + esc(d.tipo) + ' · perfil ' + esc(d.perfil) + (d.recomendado ? ' <span class="b" style="background:#22c55e">Recomendado</span>' : '') +
+        '<div class="mut fs" style="margin-top:4px">📧 ' + esc(d.correo || '—') + (d.pin ? ' · PIN ' + esc(d.pin) : ' · sin PIN') + '<br>📅 Vigente hasta ' + esc(d.hasta || '—') +
+        (d.cubre ? ' · ✅ cubre su vencimiento' : ' · ⚠️ muere antes de que el cliente venza') + (d.mismoTipo ? '' : ' · ⚠️ es tipo ' + esc(d.tipo)) + (d.mismaCuenta ? ' · misma cuenta' : '') + '</div></div>' +
+        '<span class="sp"></span><button class="btn sm" onclick="hacerTransferir(' + o.fila + ',' + i + ')">Pasar aquí</button></div></div>';
+    });
+    $("vista").innerHTML = h;
+  }).catch(fallo);
+}
+function hacerTransferir(fila, i) {
+  var r = CACHE.trans, o = r.origen, d = r.destinos[i];
+  if (!confirm("¿Pasar a " + o.cliente + "\nde " + o.cuenta + " perfil " + o.perfil + "\na " + d.cuenta + " perfil " + d.perfil + " (" + (d.correo || "sin correo") + ")?\n\nConserva su vencimiento " + (o.vence || "") + ".")) return;
+  cargando("Transfiriendo…");
+  api("adm_transferir", { fila: fila, destino: d.fila }).then(function (x) {
+    toast("✅ Transferido · envíale sus datos nuevos");
+    if (x.contacto) verCliente(x.contacto); else recargar();
+  }).catch(fallo);
+}
 function cicloExt(id) {
   var m = prompt("¿Cuánto le pagaste al proveedor por 10 días de " + id + "?", "20000");
   if (m === null) return;
@@ -855,6 +884,7 @@ function verCliente(tel, abrirComp) {
           '<pre class="acc">' + esc(p.acceso) + '</pre>' +
           '<div class="row"><button class="btn sec sm" onclick="copiar(document.querySelector(\'#f_' + p.fila + ' pre\').textContent)">Copiar datos</button>' +
           '<a class="btn wa sm" target="_blank" rel="noopener" href="' + esc(waUrl(c.contacto, p.acceso)) + '">📲 Enviar datos</a>' +
+          '<button class="btn sec sm" onclick="abrirTransferir(' + p.fila + ')">🔀 Transferir</button>' +
           '<button class="btn sm" data-m="' + pesos(p.lista || p.precio) + '" onclick="renovarPerfil(' + p.fila + ',this)">🔄 Renovar 30 días' + ((p.lista || p.precio) ? " · " + pesos(p.lista || p.precio) : "") + '</button>' +
           (p.lista && p.precio && p.lista > p.precio ? '<span class="vend" title="Renueva al valor actual del perfil">antes ' + pesos(p.precio) + ' ↑</span>' : '') +
           '<button class="btn sec sm" onclick="garForm(' + p.fila + ')">🛡 Garantía</button>' +
