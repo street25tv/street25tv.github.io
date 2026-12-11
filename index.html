@@ -530,6 +530,22 @@ footer{color:var(--mut)}
 .sheet{max-height:92vh;max-height:calc(100dvh - 24px);overscroll-behavior:contain}
 .shead{position:sticky;top:-20px;z-index:5;background:#fff;margin:-20px -18px 12px;padding:14px 18px 10px;border-bottom:1px solid rgba(0,0,0,.06)}
 @media(max-width:639px){.modal{align-items:stretch}.sheet{max-height:none;height:100%;border-radius:0;border:0}}
+/* Perfiles Extra = VIP (dorado, corona) */
+.tile.vip{border-color:#e8b931;background:linear-gradient(155deg,#fff6d6 0%,#fff 60%)!important;box-shadow:0 6px 18px rgba(232,185,49,.22)}
+.tile.vip.sel{border-color:#d49b00;background:linear-gradient(155deg,#ffe9a3 0%,#fff7dc 70%)!important}
+.tile.vip small{color:#a86f00;font-weight:700}
+.vipLg{position:relative;display:inline-block}
+.vipLg img{box-shadow:0 0 0 2.5px #f2c94c,0 4px 14px rgba(242,201,76,.55)}
+.vipLg i{position:absolute;top:-13px;right:-11px;font-style:normal;font-size:19px;line-height:1;transform:rotate(20deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));animation:vipC 2.4s ease-in-out infinite}
+@keyframes vipC{0%,100%{transform:rotate(20deg) translateY(0)}50%{transform:rotate(12deg) translateY(-3px)}}
+.vipTag{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(90deg,#f6d365,#e0a526,#f6d365);background-size:200% 100%;color:#3b2600;font-weight:800;font-size:10.5px;letter-spacing:.6px;padding:3px 8px;border-radius:999px;vertical-align:middle;animation:vipS 3s linear infinite;white-space:nowrap}
+@keyframes vipS{to{background-position:-200% 0}}
+.tile .vipTag{position:absolute;left:10px;bottom:10px;display:none}
+.card.vip{border-color:#f0c75e!important;box-shadow:0 0 0 1px rgba(240,199,94,.55),0 10px 26px rgba(240,199,94,.2)}
+.card.vip:before{background:linear-gradient(90deg,#f6d365,#e0a526,#f6d365)!important}
+.card.vip .media{position:relative}
+.card.vip .media:after{content:"👑";position:absolute;top:6px;right:8px;font-size:26px;transform:rotate(18deg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.card.vip .ctipo{color:#a86f00;font-weight:700}
 </style>
 </head>
 <body>
@@ -1114,10 +1130,10 @@ function tarjeta(it) {
   }).join("") + '</ul>' : "";
   var fl = it.promo ? '<div class="flash">⚡ ' + esc(it.promo.nombre) + (it.promo.fin ? ' <span class="cd" data-fin="' + it.promo.fin + '">' + falta(it.promo.fin) + '</span>' : "") +
     (it.promo.quedan !== null && it.promo.quedan !== undefined ? ' <span>· ¡quedan ' + it.promo.quedan + '!</span>' : "") + '</div>' : "";
-  return '<div class="card' + (it.disponibles <= 0 ? " soldout" : "") + (it.combo ? " combo" : "") + (it.promo ? " promo" : "") + '" style="--c:' + color(it.plataforma) + '">' +
+  return '<div class="card' + (it.disponibles <= 0 ? " soldout" : "") + (it.combo ? " combo" : "") + (it.promo ? " promo" : "") + (!it.combo && /extra/i.test(it.tipo || "") ? " vip" : "") + '" style="--c:' + color(it.plataforma) + '">' +
     (it.descuento > 0 ? '<span class="off">-' + it.descuento + '%</span>' : "") +
     mediaHtml(it) + fl + '<div class="ctop">' +
-    '<div><div class="cname">' + esc(it.plataforma) + '</div><div class="ctipo">' + esc(it.tipo || "Perfil") + '</div></div></div>' +
+    '<div><div class="cname">' + esc(it.plataforma) + (!it.combo && /extra/i.test(it.tipo || "") ? ' <span class="vipTag">👑 VIP</span>' : '') + '</div><div class="ctipo">' + (!it.combo && /extra/i.test(it.tipo || "") ? "Extra · perfil premium en tu propio correo" : esc(it.tipo || "Perfil")) + '</div></div></div>' +
     '<div class="cdesc">' + esc(it.descripcion) + '</div>' + comps +
     '<div class="cprice">' + pesos(it.precio) + (ahorro > 0 ? '<s class="old">' + pesos(full) + '</s>' : "") + ' <small>/ ' + (CAT.dias || 30) + ' días</small></div>' +
     (ahorro > 0 ? '<div class="save">Ahorras ' + pesos(ahorro) + ' · ' + it.descuento + '% de descuento</div>' : "") + st +
@@ -1328,8 +1344,9 @@ function pintarTiles() {
   sel.forEach(function (x) { if (ver.indexOf(x) === -1) ver.push(x); });
   document.getElementById("tiles").innerHTML = ver.map(function (it) {
     var n = wzCuenta(it.id), pi = precioItem(it), agot = it.disponibles <= 0 && !n;
-    return '<button class="tile' + (n ? " sel" : "") + '" onclick="wzTocar(\'' + it.id + '\')"' + (agot ? " disabled" : "") + '><span class="tk">' + (n > 1 ? "×" + n : n ? "✓" : "") + '</span>' +
-      imgTag(imgPlat(it.plataforma), "", imgRespaldo(it.plataforma)) + '<b>' + esc(it.plataforma) + '</b><small>' + (agot ? "Agotado" : esc(it.tipo && !/normal/i.test(it.tipo) ? it.tipo : "Perfil propio")) + '</small><span class="tp">' + pesos(pi.u) + '</span></button>';
+    var vip = /extra/i.test(it.tipo || "");
+    return '<button class="tile' + (n ? " sel" : "") + (vip ? " vip" : "") + '" onclick="wzTocar(\'' + it.id + '\')"' + (agot ? " disabled" : "") + '><span class="tk">' + (n > 1 ? "×" + n : n ? "✓" : "") + '</span>' +
+      (vip ? '<span class="vipLg">' : '') + imgTag(imgPlat(it.plataforma), "", imgRespaldo(it.plataforma)) + (vip ? '<i>👑</i></span>' : '') + '<b>' + esc(it.plataforma) + (vip ? ' VIP' : '') + '</b><small>' + (agot ? "Agotado" : vip ? "👑 Extra · en tu propio correo" : esc(it.tipo && !/normal/i.test(it.tipo) ? it.tipo : "Perfil propio")) + '</small><span class="tp">' + pesos(pi.u) + '</span></button>';
   }).join("");
   var resto = lista.length - WZ_TOP;
   var m = document.getElementById("wzMas");
