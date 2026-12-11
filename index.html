@@ -526,6 +526,10 @@ footer{color:var(--mut)}
 @keyframes nvFondo{to{background-position:-200% 0}}
 @keyframes nvSalto{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){#nvNieve{display:none}.nvLuces i,.nvGorro:before,.nvCinta,.nvCinta .nvArbol{animation:none}}
+/* Carrito en móvil: alto real de la pantalla (dvh) y encabezado siempre visible */
+.sheet{max-height:92vh;max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+.shead{position:sticky;top:-20px;z-index:5;background:#fff;margin:-20px -18px 12px;padding:14px 18px 10px;border-bottom:1px solid rgba(0,0,0,.06)}
+@media(max-width:639px){.sheet{max-height:calc(100dvh - 12px)}}
 </style>
 </head>
 <body>
