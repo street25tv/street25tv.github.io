@@ -296,6 +296,40 @@ td,th{border-bottom-color:var(--line)}th{color:var(--mut)}
 @keyframes nvFondo{to{background-position:-200% 0}}
 @keyframes nvSalto{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){#nvNieve{display:none}.nvLuces i,.nvGorro:before,.nvCinta,.nvCinta .nvArbol{animation:none}}
+/* Finanzas gerencial */
+.fx{display:grid;gap:12px}
+.fhero{position:relative;overflow:hidden;border-radius:24px;padding:22px 20px 18px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,rgba(123,92,255,.55),transparent 60%),linear-gradient(160deg,#151528,#0b0b14);box-shadow:0 18px 40px rgba(20,16,60,.28);animation:st-sube .5s cubic-bezier(.2,.8,.2,1) both}
+.fhtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fl{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,255,255,.62);font-weight:600}
+.fbig{font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin:6px 0 8px}
+.fd{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin-left:6px}
+.fbig+.fd{margin-left:0}
+.fd.up{background:rgba(22,163,74,.14);color:#16a34a}.fd.down{background:rgba(225,29,72,.12);color:#e11d48}
+.fhero .fd.up{background:rgba(200,241,53,.16);color:#c8f135}.fhero .fd.down{background:rgba(255,92,122,.18);color:#ff8fa3}
+.fmg{text-align:center;flex:none}.fmg small{display:block;font-size:11px;color:rgba(255,255,255,.62);margin-top:-2px}
+.fring{width:78px;height:78px}
+.fspark{display:block;width:100%;height:58px;margin:14px 0 4px}
+.fsplit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.fsplit small{display:block;font-size:12px;color:rgba(255,255,255,.62)}.fsplit b{display:inline-block;font-size:20px;font-weight:700;margin:2px 0}
+.fbar{height:8px;border-radius:99px;background:#c8f135;overflow:hidden;margin-top:12px}.fbar i{display:block;height:100%;background:#ff9f43}
+.fbl{display:flex;justify-content:space-between;font-size:11.5px;color:rgba(255,255,255,.62);margin-top:6px}
+.fmini{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fc{background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:20px;padding:16px;animation:st-sube .5s cubic-bezier(.2,.8,.2,1) both}
+.fc small{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.fc>b{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;margin:4px 0 2px}
+.fc>span{font-size:12px;color:var(--mut)}
+.fmbar{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:10px 0 12px;gap:3px}
+.fmbar i{display:block;height:100%;border-radius:99px}.fmbar .v,.dot.v{background:#7b5cff}.fmbar .r,.dot.r{background:#c8f135}
+.fml{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fml>div{font-size:12.5px;color:var(--mut)}
+.fml b{display:block;font-size:19px;color:var(--txt);margin:2px 0;font-weight:700}.fml em{font-style:normal;font-size:11.5px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.fstrip{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card,#fff);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.fstrip>div{padding:14px 12px;border-left:1px solid var(--line)}.fstrip>div:first-child{border-left:0}
+.fstrip small{display:block;font-size:11.5px;color:var(--mut);font-weight:600}.fstrip b{display:block;font-size:18px;font-weight:800;margin:3px 0 1px;white-space:nowrap}.fstrip b.ok{color:#16a34a}.fstrip b.neg{color:#e11d48}.fstrip span{font-size:11px;color:var(--mut)}
+/* tarjetas del resto de Finanzas, mismo estilo limpio */
+.fgrid .fk{background:var(--card,#fff)!important;border-radius:20px;padding:16px}
+.fk b{font-size:24px;font-weight:800;letter-spacing:-.5px}
+@media(min-width:720px){.fx{grid-template-columns:1.4fr 1fr}.fx .fhero{grid-row:span 2}.fx>.fmix,.fx>.mut{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -587,6 +621,34 @@ function finKpi(t, v, d, sub) {
   var dd = d === null || d === undefined ? "" : '<span class="delta ' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "▲ " : "▼ ") + Math.abs(d) + '%</span>';
   return '<div class="fk"><small>' + esc(t) + '</small><b>' + v + '</b>' + dd + (sub ? '<div class="mut fs">' + sub + '</div>' : '') + '</div>';
 }
+function finSpark(diario) {
+  var v = (diario || []).map(function (d) { return d.ingresos || 0; }); if (v.length < 2) return "";
+  var mx = Math.max.apply(null, v.concat([1])), w = 300, h = 58;
+  var line = v.map(function (y, i) { return (i ? "L" : "M") + (i * w / (v.length - 1)).toFixed(1) + " " + (h - 4 - y / mx * (h - 10)).toFixed(1); }).join(" ");
+  return '<svg class="fspark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><defs><linearGradient id="fsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f135" stop-opacity=".4"/><stop offset="1" stop-color="#c8f135" stop-opacity="0"/></linearGradient></defs><path d="' + line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z" fill="url(#fsg)"/><path d="' + line + '" fill="none" stroke="#c8f135" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+}
+function finRing(p) {
+  p = Math.max(0, Math.min(100, p || 0)); var c = 2 * Math.PI * 26;
+  return '<svg class="fring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="#c8f135" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="inherit">' + Math.round(p) + '%</text></svg>';
+}
+function finDelta(d) { return d === null || d === undefined ? "" : '<span class="fd ' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "↑ " : "↓ ") + Math.abs(d) + '%</span>'; }
+function finHero(k, f, cmp) {
+  var ing = k.ingresos || 0, cos = k.costos || 0, pc = ing ? Math.min(100, Math.round(cos / ing * 100)) : 0;
+  var tot = (k.ventas || 0) + (k.renovaciones || 0), pv = tot ? Math.round(k.ventas / tot * 100) : 0;
+  return '<div class="fx">' +
+    '<div class="fhero"><div class="fhtop"><div><div class="fl">Utilidad del mes</div><div class="fbig">' + pesosS(k.utilidad) + '</div>' + finDelta(k.vsUtilidad) + '</div>' +
+    (k.margen === null ? '' : '<div class="fmg">' + finRing(k.margen) + '<small>margen</small></div>') + '</div>' +
+    finSpark(f.diario) +
+    '<div class="fsplit"><div><small>Ingresos</small><b>' + pesos(ing) + '</b>' + finDelta(k.vsIngresos) + '</div><div><small>Costos proveedores</small><b>' + pesos(cos) + '</b></div></div>' +
+    '<div class="fbar"><i style="width:' + pc + '%"></i></div><div class="fbl"><span>' + pc + '% se va en cuentas madre</span><span>' + (100 - pc) + '% te queda</span></div></div>' +
+    '<div class="fmini"><div class="fc"><small>Pagos cobrados</small><b>' + ((k.nVentas || 0) + (k.nRenov || 0)) + '</b><span>en el mes</span></div><div class="fc"><small>Ticket promedio</small><b>' + pesos(k.ticket) + '</b><span>por perfil</span></div></div>' +
+    '<div class="fc fmix"><small>¿De dónde viene el ingreso?</small><div class="fmbar">' + (pv ? '<i class="v" style="width:' + pv + '%"></i>' : '') + (pv < 100 ? '<i class="r" style="width:' + (100 - pv) + '%"></i>' : '') + '</div>' +
+    '<div class="fml"><div><span class="dot v"></span>Ventas nuevas<b>' + pesos(k.ventas) + '</b><em>' + k.nVentas + ' perfiles · ' + pv + '%</em></div><div><span class="dot r"></span>Renovaciones<b>' + pesos(k.renovaciones) + '</b><em>' + k.nRenov + ' perfiles · ' + (100 - pv) + '%</em></div></div></div>' +
+    '<div class="mut fs" style="margin:0 4px">↑↓ ' + esc(cmp) + '</div></div>';
+}
+function movStrip(t, n) {
+  return '<div class="fstrip"><div><small>Entró</small><b class="ok">' + pesos(t.ingresos) + '</b><span>' + n + ' pago(s)</span></div><div><small>Salió</small><b class="neg">' + pesos(t.egresos) + '</b><span>proveedores</span></div><div><small>Neto del día</small><b>' + pesosS(t.neto) + '</b><span>' + (t.neto < 0 ? 'salió más' : 'a favor') + '</span></div></div>';
+}
 VISTAS.finanzas = function (mes) {
   cargando("Calculando finanzas…");
   api("adm_finanzas", { mes: mes || CACHE.finMes || "" }).then(function (f) {
@@ -596,15 +658,7 @@ VISTAS.finanzas = function (mes) {
     var cmp = f.esActual ? "vs. mismo corte del mes anterior (día " + f.corte + ")" : "vs. mes anterior completo";
     var h = '<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Finanzas</h2><span class="sp"></span>' +
       '<select class="in" style="width:auto" onchange="CACHE.finMes=this.value;VISTAS.finanzas(this.value)">' + opts + '</select></div>' +
-      '<div class="fgrid big">' +
-      finKpi("Ingresos", pesos(k.ingresos), k.vsIngresos, (k.nVentas + k.nRenov) + " pagos") +
-      finKpi("Costos proveedores", pesos(k.costos), null, "cuentas madre") +
-      finKpi("Utilidad", pesosS(k.utilidad), k.vsUtilidad, k.utilidad < 0 ? "⚠️ en pérdida" : "") +
-      finKpi("Margen", k.margen === null ? "—" : k.margen + "%", null, "utilidad / ingresos") +
-      finKpi("Ventas nuevas", pesos(k.ventas), null, k.nVentas + (k.nVentas === 1 ? " perfil" : " perfiles")) +
-      finKpi("Renovaciones", pesos(k.renovaciones), null, k.nRenov + (k.nRenov === 1 ? " perfil" : " perfiles")) +
-      finKpi("Ticket promedio", pesos(k.ticket), null, "por perfil cobrado") +
-      '</div><div class="mut" style="margin:6px 2px 0">▲▼ ' + esc(cmp) + '</div>' +
+      finHero(k, f, cmp) +
       '<div id="movBox"></div>' +
 
       '<h2 style="margin-top:22px">Próximos 30 días (si todos renuevan)</h2><div class="fgrid">' +
@@ -651,8 +705,7 @@ function movCargar(fecha) {
       '<input class="in" type="date" style="width:auto" value="' + r.fecha + '" max="' + r.hoy + '" onchange="movCargar(this.value)">' +
       (r.fecha < r.hoy ? '<button class="btn sec sm" onclick="movCargar(\'' + mover(1) + '\')">›</button>' : '') + '</div>' +
       '<div class="mut" style="margin:4px 2px 10px">' + (r.fecha === r.hoy ? 'Hoy, ' : '') + dd(r.fecha) + ' · ' + t.ventas + ' venta(s) · ' + t.renovaciones + ' renovación(es) · ' + r.egresos.length + ' pago(s) a proveedores</div>' +
-      '<div class="fgrid">' + finKpi("Entró", pesos(t.ingresos), null, r.ingresos.length + " pago(s) de clientes") + finKpi("Salió", pesos(t.egresos), null, "proveedores") +
-      finKpi("Neto del día", pesosS(t.neto), null, t.neto < 0 ? "salió más de lo que entró" : "") + '</div>';
+      movStrip(t, r.ingresos.length);
     h += '<div class="card" style="margin-top:10px">' + (r.ingresos.length ? r.ingresos.map(function (x) {
       return '<div class="mcli"><div class="tx"><b>' + esc(x.cliente || "Cliente") + '</b><div class="mut fs">' + esc(x.hora) + ' · ' + esc(x.tipo) + ' · ' + esc(x.plataforma) + (x.cp ? ' · ' + esc(x.cp) : '') + '</div></div><b style="color:var(--ok);white-space:nowrap">+' + pesos(x.monto) + '</b></div>';
     }).join("") : '<div class="empty">Sin pagos de clientes este día</div>') + '</div>';
@@ -2096,7 +2149,7 @@ function rvPintar(extra) {
   var h = '<div class="row"><h2 style="margin:0">Revendedores (' + r.revendedores.length + ')</h2><span class="sp"></span><button class="btn sm" onclick="rvForm()">+ Nuevo revendedor</button></div>' +
     '<div class="mut" style="margin:4px 0 10px">Portal: <a href="' + esc(r.portal) + '" target="_blank" rel="noopener">' + esc(r.portal.replace(/^https?:\/\//, "")) + '</a> · cuota ' + pesos(r.cuota) + '/mes del saldo · saldo no reembolsable</div>' +
     '<div class="fgrid">' + finKpi("Saldo en custodia", pesos(t.custodia), null, "lo que les debes en perfiles") + finKpi("Recargas del mes", pesos(t.recargasMes)) +
-    finKpi("Ventas del mes", pesos(t.ventasMes)) + finKpi("Cuotas del mes", pesos(t.cuotasMes)) + '</div>' +
+    finKpi("Ventas del mes", pesos(t.ventasMes)) + '</div>' +
     '<div id="rvMsg">' + (extra || "") + '</div><div id="rvForm"></div>';
   if (r.pendientes.length) h += '<h2 style="margin-top:16px">Recargas por aprobar (' + r.pendientes.length + ')</h2>' + r.pendientes.map(function (x) {
     return '<div class="card" id="rc_' + esc(x.id) + '"><div class="row"><b>' + esc(x.nombre) + '</b><span class="mut">' + esc(x.codigo) + ' · ' + esc(x.fecha) + '</span><span class="sp"></span><b>' + pesos(x.monto) + '</b></div>' +
@@ -2108,7 +2161,7 @@ function rvPintar(extra) {
     return '<div class="card' + (v.estado === "Activo" ? "" : " apagado") + '"><div class="row"><b>' + esc(v.nombre) + '</b><span class="mut">' + esc(v.codigo) + ' · ' + esc(v.tel) + '</span><span class="sp"></span>' +
       '<span class="pill ' + (v.estado === "Activo" ? "ok" : "") + '">' + esc(v.estado) + '</span></div>' +
       '<div class="ptx"><span>Saldo <b>' + pesos(v.saldo) + '</b></span><span>Descuento <b>' + v.pct + '%</b></span>' +
-      '<span>' + (v.cuotaAlDia ? 'Cuota al día hasta ' + esc(v.cuotaHasta) : '<span class="vend">Cuota pendiente</span>') + '</span>' +
+      '' +
       '<span>Este mes <b>' + pesos(v.ventasMes) + '</b> (' + v.nMes + ')</span>' + (v.ultima ? '<span>Última compra ' + esc(v.ultima) + '</span>' : '') + '</div>' +
       (v.notas ? '<div class="mut" style="margin-top:4px">' + esc(v.notas) + '</div>' : '') +
       '<div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="rvForm(' + i + ')">✏️ Editar</button><button class="btn sec sm" onclick="rvAjusteForm(' + i + ')">± Saldo</button>' +
