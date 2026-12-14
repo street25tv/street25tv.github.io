@@ -373,7 +373,7 @@ VISTAS.recargar = function () {
       '<input type="file" id="rFile" accept="image/*,application/pdf" class="oculto" onchange="leerArchivo(this)">' +
       '<div class="drop" id="rDrop" onclick="$(\'rFile\').click()">📎 Toca para subir la captura del pago<br><small>Imagen o PDF</small></div>' +
       '<div class="err" id="rcErr"></div><button class="btn full" id="rcBtn" style="margin-top:14px" onclick="recargar()">Enviar recarga</button>') +
-    '<div class="mut" style="margin-top:12px">La plataforma cuesta ' + pesos(D.cuota.valor) + ' al mes y se descuenta de tu saldo. El saldo es para compras y renovaciones; no es reembolsable.</div></div>' +
+    '<div class="mut" style="margin-top:12px">' + (D.cuota.valor ? 'La plataforma cuesta ' + pesos(D.cuota.valor) + ' al mes y se descuenta de tu saldo. ' : 'Usar la plataforma no tiene costo. ') + 'El saldo es para compras y renovaciones; no es reembolsable.</div></div>' +
     (D.recargas.length ? '<h2>Tus últimas recargas</h2><div class="card">' + D.recargas.map(function (x) {
       var cls = x.estado === "Aprobada" ? "ok" : x.estado === "Pendiente" ? "warn" : "bad";
       return '<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>' + esc(x.fecha) + '</span><span class="sp"></span><b>' + pesos(x.monto) + '</b><span class="pill ' + cls + '">' + esc(x.estado) + '</span></div>';
