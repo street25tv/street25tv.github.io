@@ -1097,37 +1097,79 @@ function liberarPerfil(fila, btn) {
 // ---------- Vender ----------
 VISTAS.vender = function () {
   cargando();
-  Promise.all([api("adm_inventario"), api("adm_pisos").catch(function () { return null; })]).then(function (rr) {
+  var cat = fetch(API_URL + "?api=catalogo&x=" + Date.now()).then(function (r) { return r.json(); }).catch(function () { return null; });
+  Promise.all([api("adm_inventario"), api("adm_pisos").catch(function () { return null; }), cat]).then(function (rr) {
     var r = rr[0]; CACHE.pisos = rr[1];
+    CACHE.inv = r.plataformas;
     CACHE.plats = r.plataformas.filter(function (p) { return p.libres > 0; });
-    if (!CACHE.plats.length) { $("vista").innerHTML = '<h2>Nueva venta</h2><div class="card empty">No hay perfiles libres. Carga perfiles en el Inventario.</div>'; return; }
+    var c = rr[2], items = (c && c.items) || [];
+    var nv = function (s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); };
+    var invDe = function (pl, tipo) { return CACHE.inv.filter(function (p) { return nv(p.base) === nv(pl) && nv(p.tipo || "normal") === nv(tipo || "normal"); })[0] || null; };
+    // Catálogo completo: plataformas (con o sin cupo), combos y promos, con su precio de la tienda
+    var ops = [];
+    items.filter(function (it) { return !it.combo; }).forEach(function (it) {
+      var inv = invDe(it.plataforma, it.tipo), lib = inv ? inv.libres : 0;
+      ops.push({ g: "p", nom: it.plataforma + (it.tipo && !/normal/i.test(it.tipo) ? " " + it.tipo : ""), precio: it.precio, normal: it.normal || it.precio, promo: it.promo ? it.promo.nombre : "", libres: lib, lineas: [{ plataforma: it.plataforma, tipo: it.tipo || "Normal", precio: it.precio, inv: inv }] });
+    });
+    // Plataformas del Inventario que no estén en el catálogo de la tienda
+    CACHE.inv.forEach(function (p) { if (!ops.some(function (o) { return o.lineas[0].inv === p; })) ops.push({ g: "p", nom: p.plataforma, precio: 0, normal: 0, promo: "", libres: p.libres, lineas: [{ plataforma: p.base, tipo: p.tipo || "Normal", precio: 0, inv: p }] }); });
+    items.filter(function (it) { return it.combo; }).forEach(function (it) {
+      var ls = (it.componentes || []).map(function (k) { var inv = invDe(k.plataforma, k.tipo); return { plataforma: k.plataforma, tipo: k.tipo || "Normal", precio: it.promo && k.promo ? k.promo : k.precio, inv: inv }; });
+      var lib = Math.min.apply(null, ls.map(function (l) { return l.inv ? l.inv.libres : 0; }).concat([99]));
+      ops.push({ g: "c", nom: it.plataforma, combo: it.combo === true ? it.plataforma : String(it.combo), precio: it.precio, normal: it.normal || it.precio, promo: it.promo ? it.promo.nombre : "", libres: lib, lineas: ls });
+    });
+    CACHE.ops = ops;
+    if (!ops.length) { $("vista").innerHTML = '<h2>Nueva venta</h2><div class="card empty">No pude cargar el catálogo.</div>'; return; }
     $("vista").innerHTML = '<h2>Nueva venta</h2><div class="card">' +
       '<label class="f">Nombre del cliente</label><input class="in" id="vNom" maxlength="60" placeholder="Ej: Luis Carlos">' +
       '<label class="f">WhatsApp</label><input class="in" id="vWa" maxlength="13" inputmode="numeric" placeholder="Ej: 3001234567">' +
-      '<label class="f">Perfiles <span class="mut">(cantidad y precio; deja el precio vacío para usar el del inventario)</span></label><div id="vLineas"></div>' +
-      '<button class="btn sec sm" onclick="agregarLinea()">＋ Otra plataforma</button>' +
+      '<label class="f">Qué compra <span class="mut">(catálogo completo: plataformas, combos y promos; el precio se llena solo y lo puedes cambiar)</span></label><div id="vLineas"></div>' +
+      '<button class="btn sec sm" onclick="agregarLinea()">＋ Agregar otro</button>' +
+      '<div id="vTot" style="margin-top:12px;font-weight:700"></div>' +
       '<div class="pisow" id="vPiso"></div><div class="err" id="vErr"></div>' +
       '<div class="row" style="margin-top:14px"><button class="btn" id="vBtn" onclick="vender()">Registrar venta</button><span class="mut">El sistema asigna los perfiles libres y arma el mensaje con los accesos y el código.</span></div>' +
       '<div id="vRes"></div></div>';
     agregarLinea();
   }).catch(fallo);
 };
+function vOpTxt(o) {
+  return (o.g === "c" ? "🎁 " : "") + (o.promo ? "⚡ " : "") + o.nom + (o.precio ? " · " + pesos(o.precio) : "") + (o.promo ? " (" + o.promo + ")" : "") + (o.libres > 0 ? (o.libres < 99 ? " · " + o.libres + " libres" : "") : " · AGOTADO");
+}
 function agregarLinea() {
   var d = document.createElement("div"); d.className = "lin";
-  d.innerHTML = '<select class="in" onchange="pisoRevisar()">' + CACHE.plats.map(function (p, i) { return '<option value="' + i + '">' + esc(p.plataforma) + ' (' + p.libres + ' libres)</option>'; }).join("") + '</select>' +
-    '<input class="in" type="number" min="1" max="10" value="1">' +
-    '<input class="in" inputmode="numeric" placeholder="Precio" oninput="pisoRevisar()">' +
-    '<button class="btn sec sm" title="Quitar" onclick="this.parentNode.remove();pisoRevisar()">✕</button>';
+  var grp = function (g, t) { var l = CACHE.ops.map(function (o, i) { return o.g === g ? '<option value="' + i + '"' + (o.libres > 0 ? "" : " disabled") + '>' + esc(vOpTxt(o)) + '</option>' : ""; }).join(""); return l ? '<optgroup label="' + t + '">' + l + '</optgroup>' : ""; };
+  d.innerHTML = '<select class="in" onchange="vElegir(this)">' + grp("p", "Plataformas") + grp("c", "Combos") + '</select>' +
+    '<input class="in" type="number" min="1" max="10" value="1" oninput="vTotal()">' +
+    '<input class="in" inputmode="numeric" placeholder="Precio" oninput="pisoRevisar();vTotal()">' +
+    '<button class="btn sec sm" title="Quitar" onclick="this.parentNode.remove();pisoRevisar();vTotal()">✕</button>';
   $("vLineas").appendChild(d);
+  var s = d.querySelector("select"), pri = [].filter.call(s.options, function (o) { return !o.disabled; })[0];
+  if (pri) s.value = pri.value;
+  vElegir(s);
+}
+function vElegir(s) {
+  var o = CACHE.ops[Number(s.value)], c = s.parentNode.querySelectorAll(".in");
+  c[2].value = o && o.precio ? o.precio : "";
+  pisoRevisar(); vTotal();
+}
+function vTotal() {
+  if (!$("vTot")) return;
+  var t = 0, n = 0;
+  [].forEach.call($("vLineas").querySelectorAll(".lin"), function (ln) {
+    var c = ln.querySelectorAll(".in"), cant = Math.floor(Number(c[1].value) || 0), pr = Number(String(c[2].value).replace(/\D/g, "")) || 0;
+    t += cant * pr; n += cant;
+  });
+  $("vTot").textContent = n ? "Total: " + pesos(t) : "";
 }
 // Piso de precio: lo que te cuesta cada perfil (costo de la cuenta madre ÷ sus perfiles).
 function pisoBajos() {
   var pz = CACHE.pisos, out = [];
   if (!pz || !$("vLineas")) return out;
   [].forEach.call($("vLineas").querySelectorAll(".lin"), function (ln) {
-    var c = ln.querySelectorAll(".in"), p = CACHE.plats[Number(c[0].value)], precio = Number(String(c[2].value).replace(/\D/g, "")) || 0;
-    var piso = p ? pz.plataformas[p.plataforma] : 0;
-    if (p && precio && piso && precio < piso) out.push({ plataforma: p.plataforma, precio: precio, piso: piso });
+    var c = ln.querySelectorAll(".in"), o = CACHE.ops[Number(c[0].value)], precio = Number(String(c[2].value).replace(/\D/g, "")) || 0;
+    if (!o || !precio) return;
+    var piso = 0; o.lineas.forEach(function (l) { piso += (l.inv && pz.plataformas[l.inv.plataforma]) || 0; });
+    if (piso && precio < piso) out.push({ plataforma: o.nom, precio: precio, piso: piso });
   });
   return out;
 }
@@ -1152,17 +1194,30 @@ function vender() {
   var err = function (t) { $("vErr").textContent = t; };
   if (nom.length < 2) return err("Escribe el nombre del cliente.");
   if (wa.length !== 10) return err("Escribe un WhatsApp de 10 dígitos.");
-  var items = [], lineas = $("vLineas").querySelectorAll(".lin");
+  var items = [], usados = {}, lineas = $("vLineas").querySelectorAll(".lin"), total = 0;
   for (var i = 0; i < lineas.length; i++) {
-    var c = lineas[i].querySelectorAll(".in"), p = CACHE.plats[Number(c[0].value)], cant = Math.floor(Number(c[1].value) || 0);
-    if (!p || cant < 1) continue;
-    if (cant > p.libres) return err("Solo hay " + p.libres + " libres de " + p.plataforma + ".");
-    items.push({ plataforma: p.base, tipo: p.tipo, cant: cant, precio: c[2].value.replace(/\D/g, "") });
+    var c = lineas[i].querySelectorAll(".in"), o = CACHE.ops[Number(c[0].value)], cant = Math.floor(Number(c[1].value) || 0);
+    if (!o || cant < 1) continue;
+    var pr = Number(String(c[2].value).replace(/\D/g, "")) || 0; total += pr * cant;
+    // Combo: reparte el precio entre sus plataformas en la misma proporción del catálogo
+    var base = o.lineas.reduce(function (s, l) { return s + (Number(l.precio) || 0); }, 0), acum = 0;
+    for (var j = 0; j < o.lineas.length; j++) {
+      var l = o.lineas[j], k = l.inv ? l.inv.plataforma : l.plataforma;
+      usados[k] = (usados[k] || 0) + cant;
+      if (!l.inv || usados[k] > l.inv.libres) return err("No hay cupo suficiente de " + (l.inv ? l.inv.plataforma : l.plataforma + " " + l.tipo) + " (" + (l.inv ? l.inv.libres : 0) + " libres).");
+      var p = "";
+      if (pr) {
+        if (o.lineas.length === 1) p = pr;
+        else if (j === o.lineas.length - 1) p = pr - acum;
+        else { p = base ? Math.round(pr * (Number(l.precio) || 0) / base / 100) * 100 : Math.round(pr / o.lineas.length / 100) * 100; acum += p; }
+      }
+      items.push({ plataforma: l.inv.base, tipo: l.inv.tipo, cant: cant, precio: String(p), combo: o.g === "c" ? o.combo : "" });
+    }
   }
   if (!items.length) return err("Agrega al menos un perfil.");
   var bajos = pisoBajos();
-  if (bajos.length && !confirm("⚠️ Precio por debajo del costo:\n\n" + bajos.map(function (x) { return "• " + x.plataforma + ": " + pesos(x.precio) + " (el perfil te cuesta " + pesos(x.piso) + ")"; }).join("\n") + "\n\nEse cliente te deja pérdida. ¿Vender de todas formas?")) return;
-  if (!confirm("¿Registrar la venta a " + nom + " (" + wa + ")?")) return;
+  if (bajos.length && !confirm("⚠️ Precio por debajo del costo:\n\n" + bajos.map(function (x) { return "• " + x.plataforma + ": " + pesos(x.precio) + " (te cuesta " + pesos(x.piso) + ")"; }).join("\n") + "\n\nEse cliente te deja pérdida. ¿Vender de todas formas?")) return;
+  if (!confirm("¿Registrar la venta a " + nom + " (" + wa + ") por " + pesos(total) + "?")) return;
   err(""); var b = $("vBtn"); b.disabled = true; b.textContent = "Registrando…";
   api("adm_vender", { nombre: nom, contacto: wa, items: items }).then(function (r) {
     $("vRes").innerHTML = '<div style="margin-top:12px"><span class="pill ok">' + r.hechos + (r.hechos === 1 ? " perfil asignado" : " perfiles asignados") + '</span>' +
