@@ -384,6 +384,8 @@ var TABS = [
 
 // ---------- Utilidades ----------
 function $(id) { return document.getElementById(id); }
+// Teléfono: acepta pegar "+57 301 234 5678" y lo deja en 10 dígitos
+document.addEventListener("input", function (e) { var el = e.target; if (!el || !el.getAttribute || el.getAttribute("data-tel") !== "1") return; var d = el.value.replace(/\D/g, ""); if (d.length === 12 && d.indexOf("57") === 0) d = d.slice(2); if (d !== el.value) el.value = d; }, true);
 function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 function pesos(n) { return "$" + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("show"); }, 1800); }
@@ -1043,7 +1045,8 @@ function preciosCli(c) {
   (c.combos || []).forEach(function (k) { k.filas.forEach(function (f) { m[f] = { precio: Number(k.reparto[f]) || 0, combo: k.nombre }; }); });
   c.perfiles.forEach(function (p) {
     var v = Number(p.lista) || Number(p.precio) || 0;
-    if (!m[p.fila]) m[p.fila] = { precio: v, combo: "" };
+    // Combo pactado con el cliente (col T + precio vendido): se respeta su precio aunque no esté en el catálogo
+    if (!m[p.fila]) m[p.fila] = p.combo && Number(p.precio) ? { precio: Number(p.precio), combo: p.combo } : { precio: v, combo: "" };
     tot += m[p.fila].precio; normal += v;
   });
   return { m: m, tot: tot, normal: normal };
@@ -1128,7 +1131,7 @@ VISTAS.vender = function () {
     if (!ops.length) { $("vista").innerHTML = '<h2>Nueva venta</h2><div class="card empty">No pude cargar el catálogo.</div>'; return; }
     $("vista").innerHTML = '<h2>Nueva venta</h2><div class="card">' +
       '<label class="f">Nombre del cliente</label><input class="in" id="vNom" maxlength="60" placeholder="Ej: Luis Carlos">' +
-      '<label class="f">WhatsApp</label><input class="in" id="vWa" maxlength="13" inputmode="numeric" placeholder="Ej: 3001234567">' +
+      '<label class="f">WhatsApp</label><input class="in" id="vWa" maxlength="20" data-tel="1" inputmode="numeric" placeholder="Ej: 3001234567">' +
       '<label class="f">Qué compra <span class="mut">(catálogo completo: plataformas, combos y promos; el precio se llena solo y lo puedes cambiar)</span></label><div id="vLineas"></div>' +
       '<button class="btn sec sm" onclick="agregarLinea()">＋ Agregar otro</button>' +
       '<div id="vTot" style="margin-top:12px;font-weight:700"></div>' +
@@ -2236,7 +2239,7 @@ function rvForm(i) {
   var v = i === undefined ? null : CACHE.rv.revendedores[i];
   $("rvForm").innerHTML = '<div class="card acc-form"><b>' + (v ? "Editar revendedor" : "Nuevo revendedor") + '</b>' +
     '<div class="f2"><div><label class="f">Nombre</label><input class="in" id="rvNom" maxlength="50" value="' + esc(v ? v.nombre : "") + '"></div>' +
-    '<div><label class="f">WhatsApp</label><input class="in" id="rvTel" inputmode="numeric" maxlength="13" value="' + esc(v ? v.tel : "") + '"></div></div>' +
+    '<div><label class="f">WhatsApp</label><input class="in" id="rvTel" inputmode="numeric" maxlength="20" data-tel="1" value="' + esc(v ? v.tel : "") + '"></div></div>' +
     '<div class="f2"><div><label class="f">% de descuento sobre la tienda</label><input class="in" id="rvPct" inputmode="numeric" maxlength="2" value="' + (v ? v.pct : CACHE.rv.pctDef) + '" oninput="rvEj()"></div>' +
     '<div><label class="f">Estado</label><select class="in" id="rvEst"><option' + (!v || v.estado === "Activo" ? " selected" : "") + '>Activo</option><option' + (v && v.estado !== "Activo" ? " selected" : "") + '>Pausado</option></select></div></div>' +
     '<div class="calc" id="rvEj"></div>' +
