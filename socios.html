@@ -91,7 +91,7 @@ td.m{text-align:right;white-space:nowrap;font-weight:600}.neg{color:var(--acc)}.
     <div class="logo">STREET<span>25</span></div>
     <div class="mut" style="text-align:center;margin-bottom:18px">Portal de revendedores</div>
     <label class="f" for="lTel">Tu WhatsApp</label>
-    <input class="in" id="lTel" type="tel" inputmode="numeric" maxlength="13" placeholder="Ej: 3001234567" autocomplete="tel">
+    <input class="in" id="lTel" type="tel" inputmode="numeric" maxlength="20" data-tel="1" placeholder="Ej: 3001234567" autocomplete="tel">
     <label class="f" for="lPin">PIN</label>
     <input class="in" id="lPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()">
     <div class="err" id="lErr"></div>
@@ -123,6 +123,8 @@ var API_URL = "https://script.google.com/macros/s/AKfycbzRPSLHYnZpNmhsGFux72vykD
 var TOKEN = "", D = null, VISTA = "comprar", CARRO = {}, BUSCA = "", SEL = {}, COMP = null, SONDEO = null;
 
 function $(id) { return document.getElementById(id); }
+// Teléfono: acepta pegar "+57 301 234 5678" y lo deja en 10 dígitos
+document.addEventListener("input", function (e) { var el = e.target; if (!el || !el.getAttribute || el.getAttribute("data-tel") !== "1") return; var d = el.value.replace(/\D/g, ""); if (d.length === 12 && d.indexOf("57") === 0) d = d.slice(2); if (d !== el.value) el.value = d; }, true);
 function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 function pesos(n) { n = Math.round(Number(n) || 0); return (n < 0 ? "-$" : "$") + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("show"); }, 1800); }
@@ -226,7 +228,7 @@ function abrirCompra() {
     '<div class="mut">Saldo ' + pesos(D.saldo) + ' → queda ' + (c.t > D.saldo ? '<span class="neg">' + pesos(D.saldo - c.t) + '</span>' : pesos(D.saldo - c.t)) + ' · si vendes al precio público ganas ' + pesos(c.g) + '</div>' +
     '<label class="f" for="cCli">Nombre de tu cliente</label><input class="in" id="cCli" maxlength="40" placeholder="Ej: Ana Gómez" autocomplete="off">' +
     '<div class="mut" style="margin-top:6px">Así lo ves en «Clientes» para renovarle. Nosotros no le escribimos a tu cliente.</div>' +
-'<label class="f" for="cTel">WhatsApp de tu cliente (opcional)</label><input class="in" id="cTel" type="tel" inputmode="numeric" maxlength="13" placeholder="Para enviarle accesos y recordatorios" autocomplete="off">' +
+'<label class="f" for="cTel">WhatsApp de tu cliente (opcional)</label><input class="in" id="cTel" type="tel" inputmode="numeric" maxlength="20" data-tel="1" placeholder="Para enviarle accesos y recordatorios" autocomplete="off">' +
 '<label class="f" for="cVal">¿A cuánto le vendes al mes? (opcional)</label><input class="in" id="cVal" inputmode="numeric" placeholder="Ej: ' + pesos(c.t + c.g) + '" autocomplete="off">' +
     (!D.cuota.al_dia ? '<div class="err">' + esc(D.cuota.texto) + '</div>' : '') +
     '<div class="err" id="cErr"></div>' +
@@ -310,7 +312,7 @@ function cliCab(n) {
 }
 function editCli(k) {
   var n = CLI_N[k], i = infoCli(n), box = $("e" + k); if (!box) return;
-  box.innerHTML = '<div class="row" style="margin-top:8px"><input class="in" id="eT' + k + '" type="tel" inputmode="numeric" maxlength="13" placeholder="WhatsApp de ' + esc(n.split(" ")[0]) + '" value="' + esc(i.t || "") + '" style="flex:1;min-width:130px">' +
+  box.innerHTML = '<div class="row" style="margin-top:8px"><input class="in" id="eT' + k + '" type="tel" inputmode="numeric" maxlength="20" data-tel="1" placeholder="WhatsApp de ' + esc(n.split(" ")[0]) + '" value="' + esc(i.t || "") + '" style="flex:1;min-width:130px">' +
     '<input class="in" id="eV' + k + '" inputmode="numeric" placeholder="Le cobras al mes" value="' + (i.v || "") + '" style="flex:1;min-width:130px"><button class="btn sm" onclick="guardarEdit(' + k + ',this)">Guardar</button></div><div class="err" id="eE' + k + '"></div>';
 }
 function guardarEdit(k, b) { b.disabled = true; guardarCli(CLI_N[k], $("eT" + k).value, $("eV" + k).value).then(function () { toast("Guardado ✓"); VISTAS[VISTA](); }).catch(function (e) { b.disabled = false; $("eE" + k).textContent = e.message; }); }
