@@ -1635,6 +1635,8 @@ function formCm() {
     '<div><label class="f">ID de la cuenta *</label><input class="in" id="nId" placeholder="NF - 005"></div></div>' +
     '<div class="f2"><div><label class="f">N.º de perfiles *</label><input class="in" id="nN" type="number" min="1" max="20" value="5"></div>' +
     '<div><label class="f">Precio por perfil *</label><input class="in" id="nPr" inputmode="numeric" placeholder="13000"></div></div>' +
+    '<div class="f2"><div><label class="f">Perfiles extra <span class="mut fs">(Netflix VIP)</span></label><input class="in" id="nEx" type="number" min="0" max="5" value="0"></div>' +
+    '<div><label class="f">Precio por extra</label><input class="in" id="nPx" inputmode="numeric" placeholder="16000"></div></div>' +
     '<div class="f2"><div><label class="f">Correo / login</label><input class="in" id="nCo" autocomplete="off"></div><div><label class="f">Contraseña</label><input class="in" id="nCl" autocomplete="off"></div></div>' +
     '<div class="f2"><div><label class="f">Proveedor</label><input class="in" id="nPv"></div><div><label class="f">Costo de compra</label><input class="in" id="nCs" inputmode="numeric" placeholder="0"></div></div>' +
     '<div class="f2"><div><label class="f">Fecha de compra</label><input class="in" id="nFc" type="date" value="' + hoyISO(0) + '"></div><div><label class="f">Vence la cuenta</label><input class="in" id="nFv" type="date" value="' + hoyISO(30) + '"></div></div>' +
@@ -1649,9 +1651,10 @@ function sugerirCm() {
 }
 function crearCm() {
   var v = function (id) { return $(id).value.trim(); }, err = function (t) { $("nErr").textContent = t; };
-  var d = { plataforma: v("nPl"), id: v("nId"), perfiles: v("nN"), precio: v("nPr").replace(/\D/g, ""), correo: v("nCo"), clave: v("nCl"), proveedor: v("nPv"), costo: v("nCs").replace(/\D/g, ""), compra: v("nFc"), vence: v("nFv") };
+  var d = { plataforma: v("nPl"), id: v("nId"), perfiles: v("nN"), precio: v("nPr").replace(/\D/g, ""), correo: v("nCo"), clave: v("nCl"), proveedor: v("nPv"), costo: v("nCs").replace(/\D/g, ""), compra: v("nFc"), vence: v("nFv"), extras: v("nEx") || "0", precioExtra: v("nPx").replace(/\D/g, "") };
+  if (Number(d.extras) > 0 && !d.precioExtra) return err("Escribe el precio de los perfiles extra.");
   if (!d.plataforma || !d.id || !d.perfiles || !d.precio) return err("Completa los campos con *.");
-  if (!confirm("¿Crear la cuenta " + d.id + " (" + d.plataforma + ") con " + d.perfiles + " perfiles?")) return;
+  if (!confirm("¿Crear la cuenta " + d.id + " (" + d.plataforma + ") con " + d.perfiles + " perfiles" + (Number(d.extras) > 0 ? " + " + d.extras + " extra" : "") + "?")) return;
   err(""); var b = $("nBtn"); b.disabled = true; b.textContent = "Creando…";
   api("adm_cm_crear", d).then(function (r) {
     toast("Cuenta creada ✓"); CACHE.cmFiltro = "todas"; verCm(r.id);
@@ -1714,6 +1717,7 @@ function accCm(tipo) {
     '<div class="f2"><div><label class="f">Proveedor</label><input class="in" id="aPv" value="' + esc(c.proveedor) + '"></div><div><label class="f">Último costo (corrige sin registrar pago)</label><input class="in" id="aCs" inputmode="numeric" value="' + (c.costo || "") + '"></div></div>' +
     '<div class="f2"><div><label class="f">Fecha de compra</label><input class="in" id="aFc" type="date" value="' + esc(c.compraISO) + '"></div><div><label class="f">Vence la cuenta</label><input class="in" id="aFv" type="date" value="' + esc(c.venceISO) + '"></div></div>', "Guardar cambios", "editarCm()");
   else if (tipo === "agregar") h = form("➕ Agregar perfiles a la cuenta",
+    '<label class="f">Tipo</label><select class="in" id="aTp"><option value="Normal">Normal (1, 2, 3…)</option><option value="Extra">Extra / VIP (E1, E2…, sin contraseña)</option></select>' +
     '<div class="f2"><div><label class="f">Cuántos</label><input class="in" id="aN" type="number" min="1" max="10" value="1"></div><div><label class="f">Precio por perfil</label><input class="in" id="aPr" inputmode="numeric" value="' + ((r.perfiles[0] || {}).precio || "") + '"></div></div>' +
     '<div class="mut" style="margin-top:8px">Se numeran después del último perfil y toman el correo y la contraseña de la cuenta.</div>', "Agregar perfiles", "agregarCm()");
   else if (tipo === "mover" || tipo === "caida") {
@@ -1760,10 +1764,10 @@ function editarCm() {
   accEnviar("adm_cm_editar", { id: c.id, proveedor: $("aPv").value.trim(), costo: $("aCs").value.replace(/\D/g, ""), compra: $("aFc").value, vence: $("aFv").value }, function () { toast("Cambios guardados ✓"); verCm(c.id); });
 }
 function agregarCm() {
-  var c = CACHE.cm.cuenta, n = $("aN").value, pr = $("aPr").value.replace(/\D/g, "");
+  var c = CACHE.cm.cuenta, n = $("aN").value, pr = $("aPr").value.replace(/\D/g, ""), tp = $("aTp") ? $("aTp").value : "Normal";
   if (!pr) return $("aErr").textContent = "Escribe el precio por perfil.";
-  if (!confirm("¿Agregar " + n + " perfil(es) a " + c.id + "?")) return;
-  accEnviar("adm_cm_agregar", { id: c.id, n: n, precio: pr }, function () { toast("Perfiles agregados ✓"); verCm(c.id); });
+  if (!confirm("¿Agregar " + n + " perfil(es) " + (tp === "Extra" ? "EXTRA " : "") + "a " + c.id + "?")) return;
+  accEnviar("adm_cm_agregar", { id: c.id, n: n, precio: pr, tipo: tp }, function () { toast("Perfiles agregados ✓"); verCm(c.id); });
 }
 function caidaCm() {
   var c = CACHE.cm.cuenta, movs = [], vistos = {}, dup = false;
