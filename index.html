@@ -570,7 +570,7 @@ footer{color:var(--mut)}
     <div class="renbox acPanel on" id="renovar">
     <p>¿Ya eres cliente? Escribe el WhatsApp con el que compraste y renueva tus perfiles por 30 días más.</p>
     <div class="rensearch">
-      <input type="tel" id="renWa" placeholder="Ej: 3001234567" maxlength="13" inputmode="numeric" onkeydown="if(event.key==='Enter')buscarPerfiles()">
+      <input type="tel" id="renWa" placeholder="Ej: 3001234567" maxlength="20" data-tel="1" inputmode="numeric" onkeydown="if(event.key==='Enter')buscarPerfiles()">
       <button class="cta" id="btnBuscar" onclick="buscarPerfiles()">Buscar</button>
     </div>
     <div id="renLista"></div>
@@ -578,7 +578,7 @@ footer{color:var(--mut)}
     <div class="renbox acPanel" id="consultar">
     <p>Escribe tu WhatsApp y tu código de acceso (6 números) para ver los datos de tus perfiles: correo, contraseña, PIN y vencimiento.</p>
     <div class="rensearch cqform">
-      <input type="tel" id="cqWa" placeholder="Tu WhatsApp" maxlength="13" inputmode="numeric">
+      <input type="tel" id="cqWa" placeholder="Tu WhatsApp" maxlength="20" data-tel="1" inputmode="numeric">
       <input type="tel" id="cqCod" class="cod" placeholder="Código" maxlength="6" inputmode="numeric" onkeydown="if(event.key==='Enter')consultarCuenta()">
       <button class="cta" id="btnCq" onclick="consultarCuenta()">Ver</button>
     </div>
@@ -646,7 +646,7 @@ footer{color:var(--mut)}
         <label class="f" for="nombre">Tu nombre</label>
         <input type="text" id="nombre" placeholder="Ej: Ana Gómez" maxlength="60" autocomplete="name">
         <label class="f" for="wa">Tu WhatsApp</label>
-        <input type="tel" id="wa" placeholder="Ej: 3001234567" maxlength="13" inputmode="numeric" autocomplete="tel">
+        <input type="tel" id="wa" placeholder="Ej: 3001234567" maxlength="20" data-tel="1" inputmode="numeric" autocomplete="tel">
         <small style="display:block;color:var(--mut);font-size:12px;margin-top:6px">📲 Aquí te llegan los accesos. Tu código para consultar tu cuenta te lo damos al final.</small>
       </div>
       <div class="wzBox"><div id="lineas"></div><div class="tot"><span>Total · 30 días</span><span id="total">$0</span></div></div>
@@ -893,7 +893,9 @@ function api(accion, datos) {
 }
 
 function pesos(n) { return "$" + Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
-function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+// Teléfono: acepta pegar "+57 301 234 5678" y lo deja en 10 dígitos
+document.addEventListener("input", function (e) { var el = e.target; if (!el || !el.getAttribute || el.getAttribute("data-tel") !== "1") return; var d = el.value.replace(/\D/g, ""); if (d.length === 12 && d.indexOf("57") === 0) d = d.slice(2); if (d !== el.value) el.value = d; }, true);
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 function color(nombre) {
   var h = 0, s = String(nombre).toLowerCase();
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
