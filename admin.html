@@ -492,7 +492,11 @@ function pintarTabs(badges) {
     return '<button class="' + (t[0] === VISTA ? "on" : "") + '" title="' + (t[2] || t[1]) + '" aria-label="' + (t[2] || t[1]) + '" onclick="ir(\'' + t[0] + '\')"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[t[0]] + '</svg><span class="tn">' + t[1] + '</span>' + b + '</button>';
   }).join("");
 }
-function ir(v) { VISTA = v; pintarTabs(); window.scrollTo(0, 0); VISTAS[v](); }
+function ir(v) { VISTA = v; CACHE.cmVolver = null; CACHE.venVolver = null; pintarTabs(); window.scrollTo(0, 0); VISTAS[v](); }
+// Desde la ficha del cliente: vender (catálogo completo) o abrir la cuenta madre de un perfil
+function venderA() { var c = CACHE.cliente; if (!c) return ir("vender"); CACHE.venPre = { nombre: c.nombre, tel: c.contacto }; ir("vender"); }
+function cmDeCliente(id) { var c = CACHE.cliente; if (!id) return toast("Este perfil no tiene cuenta madre"); verCm(id); CACHE.cmVolver = c ? { tel: c.contacto, nombre: c.nombre } : null; }
+function volverCli() { var v = CACHE.cmVolver || CACHE.venVolver; return v ? '<button class="btn sm" onclick="verCliente(\'' + esc(v.tel) + '\')">← ' + esc(String(v.nombre || "Cliente").split(" ")[0]) + '</button>' : ''; }
 function recargar() { ir(VISTA); }
 function cargando(t) { $("vista").innerHTML = '<div class="load">' + esc(t || "Cargando…") + '</div>'; }
 function fallo(e) { $("vista").innerHTML = '<div class="card"><div class="err">⚠️ ' + esc(e && e.message ? e.message : e) + '</div><button class="btn sec sm" style="margin-top:10px" onclick="recargar()">Reintentar</button></div>'; }
@@ -927,7 +931,7 @@ function filtrarClientes() {
 }
 function verCliente(tel, abrirComp) {
   if (!tel) return toast("Este cliente no tiene WhatsApp registrado");
-  VISTA = "clientes"; pintarTabs(); window.scrollTo(0, 0);
+  VISTA = "clientes"; CACHE.cmVolver = null; CACHE.venVolver = null; pintarTabs(); window.scrollTo(0, 0);
   cargando("Cargando cliente…");
   api("adm_cliente", { contacto: tel }).then(function (c) {
     CACHE.cliente = c;
@@ -935,6 +939,7 @@ function verCliente(tel, abrirComp) {
       '<div class="card"><div class="row"><h2 style="margin:0">' + esc(c.nombre) + '</h2><span class="sp"></span><a class="btn wa sm" target="_blank" rel="noopener" href="' + esc(waUrl(c.contacto)) + '">💬 ' + esc(c.contacto) + '</a></div>' +
       '<div class="row" style="margin-top:10px"><span class="mut">🔐 Código de acceso:</span> <b>' + (c.codigo ? esc(c.codigo) : "sin código") + '</b>' +
       '<button class="btn sec sm" onclick="enviarCodigo(\'' + esc(c.contacto) + '\')">' + (c.codigo ? "Enviar código" : "Crear y enviar código") + '</button></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" onclick="venderA()">🛒 Venderle perfiles o combos</button><span class="mut fs">catálogo completo con promos vigentes</span></div>' +
       (c.saldo ? '<div class="mut" style="margin-top:6px">💳 Saldo por referidos: <b>' + pesos(c.saldo) + '</b></div>' : "") +
       (function () {
         var pc = preciosCli(c), tot = pc.tot;
@@ -949,6 +954,7 @@ function verCliente(tel, abrirComp) {
       '<h2 style="margin-top:16px">Perfiles (' + c.perfiles.length + ')</h2>' +
       c.perfiles.map(function (p) {
         return '<div class="card" id="f_' + p.fila + '"><div class="row"><b>' + esc(p.plataforma) + (p.tipo && !/normal/i.test(p.tipo) ? " " + esc(p.tipo) : "") + '</b><span class="mut">perfil ' + esc(p.perfil) + '</span><span class="sp"></span>' + diasTxt(p.dias) + '</div>' +
+          (p.cuenta ? '<div class="row" style="margin-top:6px"><button class="btn sec sm" onclick="cmDeCliente(\'' + esc(p.cuenta) + '\')">🏦 Cuenta madre ' + esc(p.cuenta) + ' →</button>' + (p.correo ? '<span class="mut fs" style="overflow-wrap:anywhere">' + esc(p.correo) + '</span>' : '') + '</div>' : '') +
           (p.caida ? '<div class="err">⚠️ Cuenta madre marcada como caída</div>' : '') +
           precioTxt(p) +
           '<pre class="acc">' + esc(p.acceso) + '</pre>' +
@@ -1130,6 +1136,8 @@ VISTAS.vender = function () {
       '<div class="row" style="margin-top:14px"><button class="btn" id="vBtn" onclick="vender()">Registrar venta</button><span class="mut">El sistema asigna los perfiles libres y arma el mensaje con los accesos y el código.</span></div>' +
       '<div id="vRes"></div></div>';
     agregarLinea();
+    var pre = CACHE.venPre; CACHE.venPre = null; CACHE.venVolver = pre || null;
+    if (pre) { $("vNom").value = pre.nombre || ""; $("vWa").value = pre.tel || ""; $("vista").insertAdjacentHTML("afterbegin", '<div class="row" style="margin-bottom:10px">' + volverCli() + '</div>'); }
   }).catch(fallo);
 };
 function vOpTxt(o) {
@@ -1609,7 +1617,7 @@ function precioTxt(p) {
     (p.combo ? '<span>🎁 Combo <b>' + esc(p.combo) + '</b></span>' : '') + '</div>';
 }
 function hoyISO(dias) { var d = new Date(); d.setDate(d.getDate() + (dias || 0)); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-function volverCm() { return '<div class="row" style="margin-bottom:10px"><button class="btn sec sm" onclick="ir(\'cuentas\')">← Cuentas madre</button></div>'; }
+function volverCm() { return '<div class="row" style="margin-bottom:10px;gap:8px">' + volverCli() + '<button class="btn sec sm" onclick="ir(\'cuentas\')">← Cuentas madre</button></div>'; }
 function msgLista(ms, titulo) {
   if (!ms || !ms.length) return "";
   return '<h2 style="margin-top:16px">' + esc(titulo || "Mensajes para los clientes") + ' (' + ms.length + ')</h2>' + ms.map(function (m) { return msgBox(m, m.nombre || "Cliente"); }).join("");
