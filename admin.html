@@ -959,7 +959,7 @@ function verCliente(tel, abrirComp) {
           (p.cuenta ? '<div class="row" style="margin-top:6px"><button class="btn sec sm" onclick="cmDeCliente(\'' + esc(p.cuenta) + '\')">🏦 Cuenta madre ' + esc(p.cuenta) + ' →</button>' + (p.correo ? '<span class="mut fs" style="overflow-wrap:anywhere">' + esc(p.correo) + '</span>' : '') + '</div>' : '') +
           (p.caida ? '<div class="err">⚠️ Cuenta madre marcada como caída</div>' : '') +
           precioTxt(p) +
-          (/extra/i.test(p.tipo || "") ? '<div class="row" style="margin:6px 0;gap:8px"><span class="mut">📩 Correo del cliente:</span> <b id="cc_' + p.fila + '">' + (p.correoCli ? esc(p.correoCli) : '<span class="mut">sin registrar</span>') + '</b><button class="btn sec sm" onclick="correoCliEditar(' + p.fila + ')">✏️ ' + (p.correoCli ? 'Cambiar' : 'Agregar') + '</button></div>' : '') +
+          (/extra/i.test(p.tipo || "") ? '<div class="row" style="margin:6px 0;gap:8px"><span class="mut">📩 Correo del cliente:</span> <b id="cc_' + p.fila + '">' + (p.correoCli ? esc(p.correoCli) : '<span class="mut">sin registrar</span>') + '</b><button class="btn sec sm" onclick="correoCliEditar(' + p.fila + ')">✏️ ' + (p.correoCli ? 'Cambiar' : 'Agregar') + '</button><button class="btn wa sm" onclick="activacionExtra(' + p.fila + ')">📲 Enviar activación</button></div>' : '') +
           '<pre class="acc">' + esc(p.acceso) + '</pre>' +
           '<div class="row"><button class="btn sec sm" onclick="copiar(document.querySelector(\'#f_' + p.fila + ' pre\').textContent)">Copiar datos</button>' +
           '<a class="btn wa sm" target="_blank" rel="noopener" href="' + esc(waUrl(c.contacto, p.acceso)) + '">📲 Enviar datos</a>' +
@@ -974,6 +974,18 @@ function verCliente(tel, abrirComp) {
     compMarcar(); pisoMarcar();
     if (abrirComp) compFormCli();
   }).catch(fallo);
+}
+// Mensaje para que el cliente Extra acepte la invitación de Netflix en su correo y active su membresía
+function activacionExtra(fila) {
+  var c = CACHE.cliente, p = c && (c.perfiles || []).filter(function (x) { return x.fila === fila; })[0];
+  var el = $("cc_" + fila), correo = el && el.textContent.indexOf("@") > 0 ? el.textContent.trim() : "";
+  if (!c || !p) return;
+  if (!correo) { toast("Primero agrega el correo del cliente"); return correoCliEditar(fila); }
+  var msj = "¡Hola " + String(c.nombre || "").split(" ")[0] + "! 👋\nTe enviamos la invitación de " + (p.plataforma || "Netflix") + " a tu correo 📩 " + correo + "\n\n" +
+    "Para activar tu membresía:\n1️⃣ Abre el correo de " + (p.plataforma || "Netflix") + " con la invitación (revisa también Spam o Promociones).\n" +
+    "2️⃣ Toca *Aceptar invitación* o *Unirse*.\n3️⃣ Inicia sesión o crea tu contraseña con ese mismo correo.\n4️⃣ ¡Listo! Ya puedes ver desde tu propia cuenta 🍿\n\n" +
+    (p.vence ? "📅 Tu servicio vence el " + p.vence + ".\n" : "") + "Si no te llega la invitación, escríbenos y te la reenviamos 😊";
+  window.open(waUrl(c.contacto, msj), "_blank", "noopener");
 }
 // Correo del cliente en perfiles Extra (para invitarlo a la cuenta madre)
 function correoCliEditar(fila) {
