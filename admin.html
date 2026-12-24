@@ -375,10 +375,11 @@ var ICO = {
   inventario: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   cuentas: '<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/>',
   garantias: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  tareas: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
   ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
 };
 var TABS = [
-  ["resumen", "Resumen"], ["finanzas", "Finanzas"], ["pedidos", "Pedidos"], ["clientes", "Clientes"], ["vender", "Vender"], ["promos", "Promos", "Combos y promos"], ["revendedores", "Socios", "Revendedores"],
+  ["resumen", "Resumen"], ["tareas", "Tareas"], ["finanzas", "Finanzas"], ["pedidos", "Pedidos"], ["clientes", "Clientes"], ["vender", "Vender"], ["promos", "Promos", "Combos y promos"], ["revendedores", "Socios", "Revendedores"],
   ["vencimientos", "Vencen", "Vencimientos"], ["mensajes", "Mensajes"], ["inventario", "Inventario"], ["cuentas", "Cuentas", "Cuentas madre"], ["ciclos", "Ciclos", "Ciclos Netflix"], ["garantias", "Garantías"], ["ajustes", "Ajustes"]
 ];
 
@@ -583,6 +584,66 @@ function cicloCierre(id) {
 
 
 // ---------- Resumen ----------
+// ---------- Tareas ----------
+VISTAS.tareas = function () { cargando("Cargando tareas…"); api("adm_tareas").then(pintarTareas).catch(fallo); };
+function pintarTareas(r) {
+  CACHE.tareas = r;
+  var pc = { Alta: "bad", Media: "warn", Baja: "" };
+  var autoH = r.auto.length ? r.auto.map(function (t, i) {
+    var acc = "";
+    if (t.accion && t.accion.tipo === "liberar") acc = '<button class="btn bad sm" onclick="tareaAprobar(' + i + ',this)">✅ Aprobar: liberar</button>';
+    if (t.accion && t.accion.tipo === "transferir") acc = '<button class="btn sm" onclick="tareaAprobar(' + i + ',this)">✅ Aprobar: mover</button>';
+    var ver = t.cuenta ? '<button class="btn sec sm" onclick="verCm(\'' + esc(t.cuenta) + '\')">🏦 Ver cuenta</button>' : (t.contacto ? '<button class="btn sec sm" onclick="verCliente(\'' + esc(t.contacto) + '\')">👤 Ver cliente</button>' : '');
+    return '<div class="card"><div class="row" style="gap:8px"><span class="pill ' + (pc[t.prioridad] || "") + '">' + esc(t.prioridad) + '</span><b>' + esc(t.titulo) + '</b></div>' +
+      '<div class="mut" style="margin-top:6px;overflow-wrap:anywhere">' + esc(t.detalle) + '</div>' +
+      '<div class="row" style="margin-top:10px;gap:6px">' + acc + ver + '<button class="btn sec sm" onclick="tareaOcultar(' + i + ',this)">' + (t.accion ? '✖ Rechazar' : 'Ocultar') + '</button></div><div class="res"></div></div>';
+  }).join("") : '<div class="card empty">Nada pendiente del sistema 🎉</div>';
+  var chk = function (t, on) { return '<label style="display:flex;align-items:center;cursor:pointer"><input type="checkbox" style="width:20px;height:20px"' + (on ? ' checked' : '') + ' onchange="tareaHecha(\'' + esc(t.id) + '\',this.checked)"></label>'; };
+  var man = r.pendientes.map(function (t) {
+    return '<div class="card"><div class="row" style="gap:8px">' + chk(t, false) + '<span class="pill ' + (pc[t.prioridad] || "") + '">' + esc(t.prioridad) + '</span><b>' + esc(t.titulo) + '</b><span class="sp"></span>' +
+      (t.limite ? '<span class="mut fs">📅 ' + esc(t.limite) + '</span>' : '') + '<button class="btn sec sm" title="Eliminar tarea" onclick="tareaEliminar(\'' + esc(t.id) + '\')">🗑</button></div>' +
+      (t.detalle ? '<div class="mut" style="margin-top:6px">' + esc(t.detalle) + '</div>' : '') + '</div>';
+  }).join("");
+  var hechas = r.hechas.length ? '<details style="margin-top:6px"><summary class="mut" style="cursor:pointer;margin:6px 4px">✓ Hechas recientes (' + r.hechas.length + ')</summary>' + r.hechas.map(function (t) {
+    return '<div class="card" style="opacity:.65"><div class="row" style="gap:8px">' + chk(t, true) + '<s>' + esc(t.titulo) + '</s><span class="sp"></span><span class="mut fs">' + esc(t.hecha) + '</span></div></div>';
+  }).join("") + '</details>' : '';
+  $("vista").innerHTML = '<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Tareas</h2><span class="sp"></span><button class="btn sec sm" onclick="ir(\'tareas\')">⟳ Actualizar</button></div>' +
+    '<div class="card"><b>➕ Nueva tarea</b><input class="in" id="tTit" maxlength="140" placeholder="Ej: Renovar YT-008" style="margin-top:8px">' +
+    '<input class="in" id="tDet" maxlength="400" placeholder="Detalle (opcional)" style="margin-top:8px">' +
+    '<div class="f2" style="margin-top:8px"><div><label class="f">Prioridad</label><select class="in" id="tPri"><option>Alta</option><option selected>Media</option><option>Baja</option></select></div>' +
+    '<div><label class="f">Fecha límite</label><input class="in" id="tLim" type="date"></div></div><div class="err" id="tErr"></div>' +
+    '<button class="btn" style="margin-top:10px" onclick="tareaCrear(this)">Agregar tarea</button></div>' +
+    '<h2 style="margin-top:16px">📝 Mis tareas (' + r.pendientes.length + ')</h2>' + (man || '<div class="card empty">No tienes tareas pendientes</div>') + hechas +
+    '<h2 style="margin-top:16px">🤖 Pendientes del sistema (' + r.auto.length + ')</h2>' +
+    '<div class="mut" style="margin:-4px 0 8px 4px">Nada se mueve ni se libera solo: apruébalo aquí o recházalo (se oculta 3 días).</div>' + autoH;
+  var n = r.pendientes.length + r.auto.filter(function (t) { return t.prioridad === "Alta"; }).length;
+  pintarTabs(Object.assign({}, pintarTabs.b || {}, { tareas: n || 0 }));
+}
+function tareaCrear(b) {
+  var tit = $("tTit").value.trim(); if (!tit) return $("tErr").textContent = "Escribe la tarea.";
+  b.disabled = true; b.textContent = "Guardando…";
+  api("adm_tarea_guardar", { titulo: tit, detalle: $("tDet").value.trim(), prioridad: $("tPri").value, limite: $("tLim").value })
+    .then(function (r) { toast("Tarea agregada ✓"); pintarTareas(r); })
+    .catch(function (e) { b.disabled = false; b.textContent = "Agregar tarea"; $("tErr").textContent = e.message; });
+}
+function tareaHecha(id, ok) { api("adm_tarea_estado", { id: id, hecha: ok }).then(function (r) { toast(ok ? "Tarea hecha ✓" : "Tarea pendiente"); pintarTareas(r); }).catch(function (e) { toast(e.message); }); }
+function tareaEliminar(id) { if (!confirm("¿Eliminar esta tarea?")) return; api("adm_tarea_eliminar", { id: id }).then(pintarTareas).catch(function (e) { toast(e.message); }); }
+function tareaOcultar(i, b) {
+  var t = CACHE.tareas.auto[i]; b.disabled = true;
+  api("adm_tarea_ocultar", { clave: t.clave }).then(function (r) { toast("Oculta por 3 días"); pintarTareas(r); }).catch(function (e) { b.disabled = false; toast(e.message); });
+}
+function tareaAprobar(i, b) {
+  var t = CACHE.tareas.auto[i], a = t.accion; if (!a) return;
+  if (!confirm("¿Aprobar?\n\n" + t.titulo + "\n" + t.detalle)) return;
+  b.disabled = true; b.textContent = "Aplicando…";
+  var box = b.closest(".card").querySelector(".res");
+  var p = a.tipo === "liberar" ? api("adm_liberar", { fila: a.fila }) : api("adm_transferir", { fila: a.fila, destino: a.destino });
+  p.then(function (r) {
+    b.textContent = "✓ Hecho"; toast("Aprobado ✓");
+    if (a.tipo === "liberar") box.innerHTML = '<div style="margin-top:8px"><span class="pill ok">Perfil libre</span></div>' + (r && r.mensaje ? msgBox(r.mensaje, "Aviso para el cliente (opcional)") : "");
+    else box.innerHTML = '<div style="margin-top:8px"><span class="pill ok">Cliente movido</span> <button class="btn wa sm" onclick="verCliente(\'' + esc((r && r.contacto) || t.contacto || "") + '\')">📲 Ver cliente y enviarle sus datos</button></div>';
+  }).catch(function (e) { b.disabled = false; b.textContent = "Reintentar"; box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+}
 VISTAS.resumen = function () {
   cargando();
   api("adm_resumen").then(function (r) {
