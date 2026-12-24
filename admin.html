@@ -1762,7 +1762,8 @@ function verCm(id, abrirAcc) {
       '<div class="kv"><span>📧 Correo</span><b>' + esc(c.correo || "—") + '</b><span>🔑 Contraseña</span><b>' + esc(c.clave || "—") + '</b>' +
       '<span>🏪 Proveedor</span><b>' + esc(c.proveedor || "—") + '</b><span>💵 Último costo</span><b>' + (c.costo ? pesos(c.costo) : "—") + '</b>' +
       '<span>🛒 Compra</span><b>' + esc(c.compra || "—") + '</b><span>📅 Vence</span><b>' + esc(c.vence || "—") + '</b></div>' +
-      '<div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="copiar(CACHE.cmAcc)">Copiar acceso</button></div></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="copiar(CACHE.cmAcc)">Copiar acceso</button><span class="sp"></span>' + swVenderCm(c) + '</div>' +
+      (c.vender === false ? '<div class="mut" style="margin-top:6px">⛔ Esta cuenta no recibe usuarios nuevos: la tienda, las ventas del admin, renovaciones y traslados la saltan. Los clientes que ya tiene siguen igual.</div>' : '') + '</div>' +
       '<div class="fgrid">' + finKpi("Perfiles vendidos", s.ocupados + "/" + s.total) + finKpi("Ingreso mensual", pesos(s.ingreso)) + finKpi("Costo", pesos(s.costo)) +
       finKpi("Deja al mes", pesosS(s.utilidad), null, s.utilidad < 0 ? "⚠️ en pérdida" : "") + '</div>' +
       '<h2 style="margin-top:18px">Acciones</h2><div class="acciones">' +
@@ -1787,6 +1788,15 @@ function verCm(id, abrirAcc) {
     $("vista").innerHTML = h;
     if (abrirAcc) accCm(abrirAcc);
   }).catch(fallo);
+}
+function swVenderCm(c) {
+  var on = c.vender !== false;
+  return '<button class="btn sm ' + (on ? 'ok' : 'bad') + '" title="Interruptor: permitir asignar usuarios a esta cuenta" onclick="venderCm(' + (on ? 'false' : 'true') + ',this)">' + (on ? '🟢 Recibe usuarios · Apagar' : '⛔ Apagada · Encender') + '</button>';
+}
+function venderCm(on, b) {
+  var c = CACHE.cm.cuenta; b.disabled = true;
+  api("adm_cm_vender", { id: c.id, on: on }).then(function (r) { toast(r.vender ? "Cuenta encendida: recibe usuarios ✓" : "Cuenta apagada: no recibe usuarios"); verCm(c.id); })
+    .catch(function (e) { b.disabled = false; toast(e.message); });
 }
 function accCm(tipo) {
   var r = CACHE.cm, c = r.cuenta, box = $("accBox"), h = "";
