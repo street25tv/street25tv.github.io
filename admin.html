@@ -959,6 +959,7 @@ function verCliente(tel, abrirComp) {
           (p.cuenta ? '<div class="row" style="margin-top:6px"><button class="btn sec sm" onclick="cmDeCliente(\'' + esc(p.cuenta) + '\')">🏦 Cuenta madre ' + esc(p.cuenta) + ' →</button>' + (p.correo ? '<span class="mut fs" style="overflow-wrap:anywhere">' + esc(p.correo) + '</span>' : '') + '</div>' : '') +
           (p.caida ? '<div class="err">⚠️ Cuenta madre marcada como caída</div>' : '') +
           precioTxt(p) +
+          (/extra/i.test(p.tipo || "") ? '<div class="row" style="margin:6px 0;gap:8px"><span class="mut">📩 Correo del cliente:</span> <b id="cc_' + p.fila + '">' + (p.correoCli ? esc(p.correoCli) : '<span class="mut">sin registrar</span>') + '</b><button class="btn sec sm" onclick="correoCliEditar(' + p.fila + ')">✏️ ' + (p.correoCli ? 'Cambiar' : 'Agregar') + '</button></div>' : '') +
           '<pre class="acc">' + esc(p.acceso) + '</pre>' +
           '<div class="row"><button class="btn sec sm" onclick="copiar(document.querySelector(\'#f_' + p.fila + ' pre\').textContent)">Copiar datos</button>' +
           '<a class="btn wa sm" target="_blank" rel="noopener" href="' + esc(waUrl(c.contacto, p.acceso)) + '">📲 Enviar datos</a>' +
@@ -973,6 +974,16 @@ function verCliente(tel, abrirComp) {
     compMarcar(); pisoMarcar();
     if (abrirComp) compFormCli();
   }).catch(fallo);
+}
+// Correo del cliente en perfiles Extra (para invitarlo a la cuenta madre)
+function correoCliEditar(fila) {
+  var el = $("cc_" + fila), act = el && el.textContent.indexOf("@") > 0 ? el.textContent : "";
+  var v = window.prompt("Correo del cliente para invitarlo a la cuenta (perfil Extra). Déjalo vacío para borrarlo.", act);
+  if (v === null) return;
+  api("adm_correo_cli", { fila: fila, correo: v.trim() }).then(function (r) {
+    if (el) el.innerHTML = r.correo ? esc(r.correo) : '<span class="mut">sin registrar</span>';
+    toast("Correo guardado ✓");
+  }).catch(function (e) { toast(e.message); });
 }
 function compMarcar() {
   api("adm_comp_lista").then(function (r) {
@@ -1132,6 +1143,7 @@ VISTAS.vender = function () {
     $("vista").innerHTML = '<h2>Nueva venta</h2><div class="card">' +
       '<label class="f">Nombre del cliente</label><input class="in" id="vNom" maxlength="60" placeholder="Ej: Luis Carlos">' +
       '<label class="f">WhatsApp</label><input class="in" id="vWa" maxlength="20" data-tel="1" inputmode="numeric" placeholder="Ej: 3001234567">' +
+      '<label class="f">Correo del cliente <span class="mut">(solo para perfiles Extra / Netflix VIP: ahí se le envía la invitación)</span></label><input class="in" id="vCo" type="email" maxlength="80" placeholder="cliente@gmail.com">' +
       '<label class="f">Qué compra <span class="mut">(catálogo completo: plataformas, combos y promos; el precio se llena solo y lo puedes cambiar)</span></label><div id="vLineas"></div>' +
       '<button class="btn sec sm" onclick="agregarLinea()">＋ Agregar otro</button>' +
       '<div id="vTot" style="margin-top:12px;font-weight:700"></div>' +
@@ -1230,7 +1242,10 @@ function vender() {
   if (bajos.length && !confirm("⚠️ Precio por debajo del costo:\n\n" + bajos.map(function (x) { return "• " + x.plataforma + ": " + pesos(x.precio) + " (te cuesta " + pesos(x.piso) + ")"; }).join("\n") + "\n\nEse cliente te deja pérdida. ¿Vender de todas formas?")) return;
   if (!confirm("¿Registrar la venta a " + nom + " (" + wa + ") por " + pesos(total) + "?")) return;
   err(""); var b = $("vBtn"); b.disabled = true; b.textContent = "Registrando…";
-  api("adm_vender", { nombre: nom, contacto: wa, items: items }).then(function (r) {
+  var correoV = $("vCo") ? $("vCo").value.trim() : "";
+  if (correoV && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoV)) return err("El correo del cliente no es válido.");
+  if (!correoV && items.some(function (x) { return /extra/i.test(x.tipo || ""); }) && !confirm("Vas a vender un perfil Extra sin el correo del cliente. ¿Continuar? (lo puedes agregar después en su ficha)")) return;
+  api("adm_vender", { nombre: nom, contacto: wa, items: items, correo: correoV }).then(function (r) {
     $("vRes").innerHTML = '<div style="margin-top:12px"><span class="pill ok">' + r.hechos + (r.hechos === 1 ? " perfil asignado" : " perfiles asignados") + '</span>' +
       (r.fallos.length ? ' <span class="pill bad">Sin cupo: ' + esc(r.fallos.join(", ")) + '</span>' : '') + '</div>' + msgBox(r.mensaje, "Bienvenida con accesos");
     b.textContent = "✓ Venta registrada"; toast("Venta registrada ✓");
