@@ -1691,7 +1691,7 @@ function verCm(id, abrirAcc) {
         return '<tr id="pf_' + p.fila + '"><td><b>' + esc(p.perfil) + '</b><div class="mut">' + pesos(p.lista || p.precio) + '</div>' + (p.cliente && p.lista && p.precio < p.lista ? '<div class="vend">vendido ' + pesos(p.precio) + '</div>' : '') + '</td><td>' +
           (p.bloqueado ? '<span class="pill warn">🔒 bloqueado por garantía</span><div style="margin-top:6px"><button class="btn sec sm" onclick="garDesbloquear(' + p.fila + ',this,true)">🔓 Desbloquear</button></div>' :
           p.cliente ? '<a href="#" onclick="verCliente(\'' + esc(p.contacto) + '\');return false">' + esc(p.cliente) + '</a><div class="mut">' + esc(p.contacto) + ' · vence ' + esc(p.vence) + '</div><div class="row" style="margin-top:4px;gap:6px">' + diasTxt(p.dias) + '<button class="btn sec sm" onclick="garDesdeCm(' + p.fila + ')">🛡 Garantía</button><button class="btn sec sm" onclick="abrirTransferir(' + p.fila + ',\'' + esc(id) + '\')">🔀 Transferir</button></div>' : '<span class="pill ok">libre</span>') + '</td>' +
-          '<td><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="in pin" value="' + esc(p.pin) + '" maxlength="4" inputmode="numeric" placeholder="—"><button class="btn sec sm" title="Guardar PIN" onclick="pinCm(' + p.fila + ',this)">💾</button></div></td></tr>';
+          '<td><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="in pin" value="' + esc(p.pin) + '" maxlength="6" inputmode="numeric" placeholder="—"><button class="btn sec sm" title="Guardar PIN" onclick="pinCm(' + p.fila + ',this)">💾</button></div></td></tr>';
       }).join("") + '</table><div id="pinRes"></div></div><div id="garCm"></div>' +
       '<h2 style="margin-top:18px">Pagos al proveedor</h2><div class="card" style="overflow-x:auto">' + (r.pagos.length ? '<table><tr><th>Fecha</th><th>Tipo</th><th>Monto</th><th>Nuevo vence</th></tr>' + r.pagos.map(function (x) {
         return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.tipo) + (x.proveedor ? '<div class="mut">' + esc(x.proveedor) + '</div>' : '') + '</td><td>' + pesos(x.monto) + '</td><td>' + esc(x.nuevo || "—") + '</td></tr>';
@@ -1797,15 +1797,15 @@ function pinFormCli(fila) {
   var box = $("f_" + fila) && $("f_" + fila).querySelector(".res"); if (!box) return;
   box.innerHTML = '<div class="card acc-form" style="margin-top:8px">' +
     '<div class="row"><b>🔢 Cambiar PIN</b><span class="sp"></span><button class="btn sec sm" onclick="this.closest(\'.acc-form\').remove()">Cerrar</button></div>' +
-    '<div class="mut" style="margin-top:4px">Escribe el PIN nuevo de 4 números. Déjalo vacío para quitar el PIN.</div>' +
-    '<div class="row" style="margin-top:8px"><input class="in pin" id="pinCli_' + fila + '" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" style="width:80px">' +
+    '<div class="mut" style="margin-top:4px">Escribe el PIN nuevo (4 a 6 números; Amazon usa 5). Déjalo vacío para quitar el PIN.</div>' +
+    '<div class="row" style="margin-top:8px"><input class="in pin" id="pinCli_' + fila + '" type="tel" inputmode="numeric" maxlength="6" placeholder="0000" style="width:100px">' +
     '<button class="btn" onclick="pinGuardarCli(' + fila + ',this)">💾 Guardar</button></div>' +
     '<div class="err" id="pinCliE_' + fila + '"></div><div id="pinCliOk_' + fila + '"></div></div>';
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 function pinGuardarCli(fila, btn) {
   var pin = (($("pinCli_" + fila) || {}).value || "").replace(/\D/g, "");
-  if (pin && pin.length !== 4) { $("pinCliE_" + fila).textContent = "El PIN debe tener 4 números"; return; }
+  if (pin && (pin.length < 4 || pin.length > 6)) { $("pinCliE_" + fila).textContent = "El PIN debe tener de 4 a 6 números"; return; }
   btn.disabled = true; btn.textContent = "…";
   api("adm_cm_pin", { fila: fila, pin: pin }).then(function (r) {
     btn.disabled = false; btn.textContent = "💾 Guardar";
@@ -1824,7 +1824,7 @@ function pinGuardarCli(fila, btn) {
 }
 function pinCm(fila, btn) {
   var inp = $("pf_" + fila).querySelector("input.pin"), pin = inp.value.replace(/\D/g, "");
-  if (pin && pin.length !== 4) return toast("El PIN debe tener 4 números");
+  if (pin && (pin.length < 4 || pin.length > 6)) return toast("El PIN debe tener de 4 a 6 números");
   btn.disabled = true; btn.textContent = "…";
   api("adm_cm_pin", { id: CACHE.cm.cuenta.id, fila: fila, pin: pin }).then(function (r) {
     btn.disabled = false; btn.textContent = "✓"; setTimeout(function () { btn.textContent = "💾"; }, 1500); toast("PIN guardado ✓");
@@ -1935,7 +1935,7 @@ function garAplicar(fila) {
   }).catch(function (e) { b.disabled = false; b.textContent = "Aplicar garantía"; err(e.message); });
 }
 function garDesbloquear(fila, btn, enCuenta) {
-  var pin = window.prompt("El perfil vuelve a la venta. Si le cambiaste el PIN, escríbelo (4 números). Déjalo vacío para no cambiarlo.", "");
+  var pin = window.prompt("El perfil vuelve a la venta. Si le cambiaste el PIN, escríbelo (4 a 6 números). Déjalo vacío para no cambiarlo.", "");
   if (pin === null) return;
   btn.disabled = true; btn.textContent = "Desbloqueando…";
   api("adm_gar_desbloquear", { fila: fila, pin: pin }).then(function () {
