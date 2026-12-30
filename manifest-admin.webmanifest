@@ -1,6 +1,6 @@
 {
-  "id": "/admin",
-  "name": "Street25 · Admin",
+  "id": "/admin-app",
+  "name": "Street25 Admin",
   "short_name": "S25 Admin",
   "description": "Panel de administración de Street25.",
   "lang": "es-CO",
