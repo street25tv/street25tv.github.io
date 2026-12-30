@@ -335,6 +335,7 @@
 .refBox .refMeta{margin-top:10px;font-size:13px;color:var(--mut)}
 .refBox .refMeta b{color:var(--txt)}
 .credNota{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);font-size:13px}
+.nfsel{display:block;margin:10px 0 4px;font-size:12px;color:var(--mut)}.nfsel select{display:block;width:100%;margin-top:4px;padding:9px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-size:14px}.nfsel select option{color:#111}
 </style>
 <style id="stTema">
 /* ===== STREET25 · TEMA MODERNO (minimalista + efectos al pasar el mouse) ===== */
@@ -1121,6 +1122,13 @@ setInterval(function () {
   if (fin && CAT && !falta.recargando) { falta.recargando = true; usarCatalogo(CAT); pintarCarrito(); setTimeout(function () { falta.recargando = false; cargar(); }, 3000); }
 }, 1000);
 function tarjeta(it) {
+  var selHtml = "";
+  if (it.opciones && it.opciones.length) {
+    var ch = VSEL[it.id] || "", vs = it.opciones.map(item).filter(Boolean);
+    selHtml = '<label class="nfsel"><span>¿Cuántos días quieres?</span><select onchange="elegirOp(\'' + it.id + '\',this.value)"><option value="">' + esc(it.opcionTxt || "30 días") + " · " + pesos(it.precio) + '</option>' +
+      vs.map(function (v) { return '<option value="' + v.id + '"' + (v.id === ch ? " selected" : "") + (v.disponibles <= 0 ? " disabled" : "") + '>' + esc(v.opcionTxt) + " · " + pesos(v.precio) + (v.disponibles <= 0 ? " (agotado)" : "") + '</option>'; }).join("") + '</select></label>';
+    if (ch && item(ch)) it = Object.assign({}, item(ch), { imagen: it.imagen });
+  }
   var cant = carrito[it.id] || 0, libres = it.disponibles - cant;
   var st = it.disponibles <= 0 ? '<span class="stock no">Agotado</span>' :
     (it.disponibles <= 2 ? '<span class="stock low">¡Últimos ' + it.disponibles + '!</span>' : '<span class="stock ok">● Disponible</span>');
@@ -1136,8 +1144,8 @@ function tarjeta(it) {
     (it.descuento > 0 ? '<span class="off">-' + it.descuento + '%</span>' : "") +
     mediaHtml(it) + fl + '<div class="ctop">' +
     '<div><div class="cname">' + esc(it.plataforma) + (!it.combo && /extra/i.test(it.tipo || "") ? ' <span class="vipTag">👑 VIP</span>' : '') + '</div><div class="ctipo">' + (!it.combo && /extra/i.test(it.tipo || "") ? "Extra · perfil premium en tu propio correo" : esc(it.tipo || "Perfil")) + '</div></div></div>' +
-    '<div class="cdesc">' + esc(it.descripcion) + '</div>' + comps +
-    '<div class="cprice">' + pesos(it.precio) + (ahorro > 0 ? '<s class="old">' + pesos(full) + '</s>' : "") + ' <small>/ ' + (CAT.dias || 30) + ' días</small></div>' +
+    '<div class="cdesc">' + esc(it.descripcion) + '</div>' + comps + selHtml +
+    '<div class="cprice">' + pesos(it.precio) + (ahorro > 0 ? '<s class="old">' + pesos(full) + '</s>' : "") + ' <small>/ ' + (it.dias || CAT.dias || 30) + ' días</small></div>' +
     (ahorro > 0 ? '<div class="save">Ahorras ' + pesos(ahorro) + ' · ' + it.descuento + '% de descuento</div>' : "") + st +
     (cant ? '<div class="qty"><button onclick="cambiar(\'' + it.id + '\',-1)">−</button><b>' + cant + '</b><button onclick="cambiar(\'' + it.id + '\',1)"' + (libres <= 0 ? " disabled" : "") + '>+</button><span style="font-size:12px;color:var(--mut)">en el carrito</span></div>'
       : '<div class="qty"><button class="add" onclick="cambiar(\'' + it.id + '\',1)"' + (it.disponibles <= 0 ? " disabled" : "") + '>' + (it.disponibles <= 0 ? "Agotado" : "Agregar al carrito") + '</button></div>') +
@@ -1194,7 +1202,9 @@ function pintarCatalogo() {
     : '<p style="color:var(--mut);grid-column:1/-1;padding:10px 0">No encontramos resultados para «' + esc(BUSCA) + '». Prueba con otra plataforma.</p>';
 }
 
-function item(id) { return CAT.items.filter(function (x) { return x.id === id; })[0]; }
+function item(id) { return CAT.items.concat(CAT.variantes || []).filter(function (x) { return x.id === id; })[0]; }
+var VSEL = {};
+function elegirOp(base, v) { VSEL[base] = v; pintarCatalogo(); }
 function cambiar(id, d) {
   var it = item(id); if (!it) return;
   var n = Math.max(0, Math.min(it.disponibles, (carrito[id] || 0) + d));
