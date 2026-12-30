@@ -5,7 +5,7 @@
   "description": "Portal de socios y revendedores de Street25.",
   "lang": "es-CO",
   "start_url": "/socios.html",
-  "scope": "/",
+  "scope": "/socios",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0E7C66",
