@@ -1,0 +1,39 @@
+{
+  "id": "/socios",
+  "name": "Street25 · Socios",
+  "short_name": "S25 Socios",
+  "description": "Portal de socios y revendedores de Street25.",
+  "lang": "es-CO",
+  "start_url": "/socios.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E7C66",
+  "theme_color": "#0E7C66",
+  "icons": [
+    {
+      "src": "/iconos/socios-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/iconos/socios-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/iconos/socios-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/iconos/socios-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

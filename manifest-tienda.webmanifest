@@ -1,0 +1,39 @@
+{
+  "id": "/tienda",
+  "name": "Street25 · Tienda",
+  "short_name": "Street25",
+  "description": "Compra y renueva tus perfiles de streaming.",
+  "lang": "es-CO",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#7B5CFF",
+  "theme_color": "#7B5CFF",
+  "icons": [
+    {
+      "src": "/iconos/tienda-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/iconos/tienda-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/iconos/tienda-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/iconos/tienda-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
