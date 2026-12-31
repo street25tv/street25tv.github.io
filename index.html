@@ -1629,8 +1629,26 @@ body:has(.cartbar.show) #chBox{bottom:166px;max-height:calc(100vh - 196px)}
   function waNum() { return (window.CAT && CAT.whatsapp) || "573044430163"; }
   function waLink(t) { return "https://wa.me/" + waNum() + "?text=" + encodeURIComponent(t); }
   function bajar() { var m = $("chMsgs"); m.scrollTop = m.scrollHeight; }
-  function bot(html) { var d = document.createElement("div"); d.className = "chM bot"; d.innerHTML = html; $("chMsgs").appendChild(d); bajar(); return d; }
-  function yo(t) { var d = document.createElement("div"); d.className = "chM yo"; d.textContent = t; $("chMsgs").appendChild(d); bajar(); }
+  
+  // Historial: cada mensaje del asistente se guarda en la hoja Conversaciones (se envía en lotes, sin demorar el chat)
+  var CHLOG = { ses: "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), filas: [], t: 0, ult: 0 };
+  function chLog(q, m) {
+    try {
+      var s; if (q === "b" && CHLOG.ult) { s = Math.round((Date.now() - CHLOG.ult) / 100) / 10; CHLOG.ult = 0; }
+      if (q === "c") CHLOG.ult = Date.now();
+      CHLOG.filas.push({ q: q, m: String(m || "").slice(0, 1500), s: s });
+      clearTimeout(CHLOG.t); CHLOG.t = setTimeout(chLogEnviar, 4000);
+    } catch (e) {}
+  }
+  function chLogEnviar() {
+    if (!CHLOG.filas.length || typeof API_URL === "undefined" || !API_URL) return;
+    var f = CHLOG.filas.splice(0, 40);
+    try { fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, keepalive: true,
+      body: JSON.stringify({ accion: "chatlog", sesion: CHLOG.ses, tel: (CH && CH.datos && CH.datos.wa) || "", filas: f }) }).catch(function () {}); } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") chLogEnviar(); });
+function bot(html) { var d = document.createElement("div"); d.className = "chM bot"; d.innerHTML = html; $("chMsgs").appendChild(d); bajar(); chLog("b", d.textContent); return d; }
+  function yo(t) { var d = document.createElement("div"); d.className = "chM yo"; d.textContent = t; $("chMsgs").appendChild(d); bajar(); chLog("c", t); }
   function opciones(lista) {
     var d = document.createElement("div"); d.className = "chOps";
     lista.forEach(function (o) {
